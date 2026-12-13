@@ -22,12 +22,35 @@ Transformer les bonnes pratiques Oracle/Merise en règles d'écoconception
 applicables au code. Objectif : **moins de CPU, moins d'I/O disque, moins
 de mémoire, moins de stockage = moins d'énergie consommée**.
 
-## Format des règles (à respecter dans tous les fichiers)
-
-Chaque règle suit ce format standard :
+## Arborescence (ordre de lecture conseillé)
 
 ```
-### Règle N — Titre court
+green-sql/
+├── SKILL.md                          ← ce fichier
+├── 01-essentiel/                     ← ⭐ COMMENCER ICI
+│   ├── regles-essentielles.md         ← top 25 règles par impact (Tier 1/2/3)
+│   └── checklist-audit.md            ← checklist 41 points pour auditer un code
+├── 02-requetes/                      ← REQUÊTES SQL
+│   ├── regles-sql.md                 ← base (EXISTS, WITH, UNION ALL, sargabilité...)
+│   └── regles-sql-avance.md          ← avancé (OVER, ROLLUP, opérateurs d'ensemble, CONNECT BY)
+├── 03-conception/                    ← SCHÉMA & STRUCTURE PHYSIQUE
+│   ├── regles-schema.md              ← Merise, normalisation, types compacts
+│   ├── regles-index.md               ← B-tree/bitmap, guidelines, index inutilisés, covering
+│   └── regles-complexes.md           ← jointures, ordre WHERE/jointures, row chaining, PCTFREE
+├── 04-plsql/                         ← PL/SQL
+│   ├── regles-plsql.md               ← base (BULK COLLECT, COMMIT par lots, anti-patterns)
+│   └── regles-plsql-avance.md         ← avancé (curseurs, collections, SAVEPOINT, triggers, EXECUTE IMMEDIATE)
+├── 05-sgbd-oracle/                   ← ADMINISTRATION & OPTIMISATION ORACLE
+│   ├── regles-sgbd.md                ← tablespaces, undo, statistiques, NOLOGGING, partitionnement
+│   └── regles-optimisation-oracle.md ← partition pruning, hints, direct-path, MV, bind variables, EXPLAIN PLAN
+└── 06-avance/                        ← PRATIQUES TRANSVERSALES AVANCÉES
+    └── pratiques-avancees.md         ← GROUPING SETS, ASSM, Resource Manager, Shared Server, GTT, sargabilité
+```
+
+## Format des règles (identique dans tous les fichiers)
+
+```
+### Règle XX-N — Titre court
 **Problème** : ce qui consomme inutilement (1 phrase)
 **Règle** : l'action à appliquer (impératif)
 **Exemple** : ❌ code mauvais → ✅ code sobre
@@ -36,51 +59,25 @@ Chaque règle suit ce format standard :
 ```
 
 Quand tu appliques une règle, produis toujours cette structure dans ta
-réponse : problème → correction → GAIN.
+réponse : **Problème → Correction → GAIN**.
 
-## Fichiers de règles (lire selon le domaine)
+## Procédure d'audit
 
-| Priorité | Fichier | Contenu |
-|---|---|---|
-| ⭐ 1 | `regles-essentielles.md` | Top 25 règles par impact éco, classées Tier 1/2/3 |
-| 2 | `regles-sql.md` | Requêtes SQL de base (EXISTS, WITH, UNION ALL, sargabilité...) |
-| 2 | `regles-sql-avance.md` | SQL avancé (fonctions analytiques, ROLLUP/CUBE, opérateurs d'ensemble, CONNECT BY) |
-| 2 | `regles-complexes.md` | Jointures, ordre des jointures/WHERE, structure physique des lignes |
-| 2 | `regles-optimisation-oracle.md` | Spécifique Oracle (partition pruning, hints, direct-path, MV, bind variables) |
-| 3 | `regles-index.md` | Index (B-tree/bitmap, guidelines, index inutilisés, covering) |
-| 3 | `regles-schema.md` | Conception Merise (normalisation, types compacts, clés) |
-| 3 | `regles-plsql.md` | PL/SQL de base (BULK COLLECT, COMMIT par lots) |
-| 3 | `regles-plsql-avance.md` | PL/SQL avancé (curseurs, collections, transactions, triggers, SQL dynamique) |
-| 3 | `regles-sgbd.md` | Administration (tablespaces, undo, statistiques, NOLOGGING, partitionnement) |
-| 4 | `pratiques-avancees.md` | Pratiques transversales avancées (GROUPING SETS, ASSM, Resource Manager...) |
-| — | `checklist-audit.md` | Checklist 41 points pour auditer un code |
-
-## Procédure d'audit (à suivre étape par étape)
-
-1. **Identifier le SGBD cible** (Oracle, PostgreSQL, MySQL...). Les règles
-   Oracle sont des exemples concrets ; les principes (sargabilité, pas de
-   SELECT *, EXISTS, etc.) s'appliquent à tous les SGBD.
-2. **Lire le code** SQL/PL/SQL ou le schéma à auditer.
-3. **Appliquer les règles** des fichiers concernés (commencer par
-   `regles-essentielles.md`).
-4. **Pour chaque problème trouvé**, répondre dans ce format :
+1. **Lire `01-essentiel/regles-essentielles.md`** pour le top 25.
+2. **Approfondir** dans le dossier concerné (02 à 06) selon le domaine du code.
+3. **Vérifier** avec `01-essentiel/checklist-audit.md` (41 points).
+4. Pour chaque problème trouvé :
    - **Problème** : ce qui consomme des ressources inutilement
-   - **Règle appliquée** : laquelle (avec son numéro/titre)
-   - **Correction** : le code sobre (diff ou code alternatif)
-   - **GAIN** : I/O / CPU / mémoire / stockage économisés, avec ordre de
-     grandeur si possible
-5. **Proposer les corrections** sous forme de diff quand c'est du code existant.
-6. **Ne jamais** supprimer de données ni modifier un schéma en production
-   sans autorisation explicite de l'utilisateur.
+   - **Règle appliquée** : laquelle (numéro + titre)
+   - **Correction** : code sobre (diff si code existant)
+   - **GAIN** : I/O / CPU / mémoire / stockage économisés, chiffré si possible
+5. Ne jamais supprimer de données ni modifier un schéma en production
+   sans autorisation explicite.
 
 ## Principes transversaux
 
-- **Mesurer avant d'optimiser** : EXPLAIN PLAN / plans d'exécution pour
-  identifier les opérations coûteuses (FULL TABLE SCAN, SORT externe,
-  NESTED LOOPS sur grosses tables).
-- **Sobriété > force brute** : une requête bien écrite sur un schéma propre
-  consomme moins qu'une requête lourde compensée par du matériel surdimensionné.
-- **Pas de redondance** : une donnée stockée une fois (normalisé), pas dupliquée.
-- **Limiter les écritures** : chaque INSERT/UPDATE/DELETE = redo/undo = I/O disque.
-- **Toujours chiffrer le GAIN** quand c'est possible, même approximatif
-  (÷10, ÷100, ×1000 moins d'I/O).
+- **Mesurer avant d'optimiser** : EXPLAIN PLAN / plans d'exécution.
+- **Sobriété > force brute** : requête bien écrite > matériel surdimensionné.
+- **Pas de redondance** : une donnée stockée une fois.
+- **Limiter les écritures** : chaque DML = redo/undo = I/O disque.
+- **Toujours chiffrer le GAIN** (÷10, ÷100, ×1000 moins d'I/O).

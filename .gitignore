@@ -1,3 +1,24 @@
+# Fichiers volumineux / sources — non versionnés
 md/
 *.pdf
 Doc Oracle/
+
+# Fichiers locaux / sensibles
+.env
+.env.*
+*.key
+*.pem
+*.p12
+.DS_Store
+Thumbs.db
+
+# IDE / éditeurs
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Python / divers
+__pycache__/
+*.pyc
+node_modules/
