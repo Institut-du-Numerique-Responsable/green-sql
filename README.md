@@ -13,8 +13,17 @@ Un **skill** (Vibe, Claude Code, et tout agent compatible Agent Skills) qui tran
 les bonnes pratiques Oracle 9i et Merise en **128 règles d'écoconception actionnables**,
 chacune avec son **gain chiffré**.
 
-[![Licence CeCILL v2.1](https://img.shields.io/badge/licence-CeCILL%20v2.1-blue.svg)](LICENSE)
-[![Auteur](https://img.shields.io/badge/auteur-Guillaume%20Gallon%20(gridboy)-green.svg))
+<!-- Stickers / Badges -->
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-CeCILL%20v2.1-blue.svg?style=for-the-badge" alt="Licence CeCILL v2.1"></a>
+  <img src="https://img.shields.io/badge/règles-128-2ea44f.svg?style=for-the-badge" alt="128 règles">
+  <img src="https://img.shields.io/badge/type-Agent%20Skill-8A2BE2.svg?style=for-the-badge" alt="Agent Skill">
+  <img src="https://img.shields.io/badge/Green%20IT-Sobriété%20SQL-00C853.svg?style=for-the-badge" alt="Green IT">
+  <img src="https://img.shields.io/badge/langue-Français-0055D4.svg?style=for-the-badge" alt="Français">
+  <img src="https://img.shields.io/badge/SQL-Oracle%20%2B%20Merise-orange.svg?style=for-the-badge" alt="SQL Oracle + Merise">
+  <img src="https://img.shields.io/badge/agents-Vibe%20%7C%20Claude%20Code%20%7C%20Codex-black.svg?style=for-the-badge" alt="Agents compatibles">
+  <a href="#auteur--licence"><img src="https://img.shields.io/badge/auteur-Guillaume%20Gallon%20(gridboy)-green.svg?style=for-the-badge" alt="Auteur"></a>
+</p>
 
 ---
 
