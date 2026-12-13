@@ -1,85 +1,85 @@
 # Règles complexes — Jointures, structure physique, PL/SQL avancé
 
-Format : **Problème → Règle → Exemple → GAIN → Source**.
+Format : **Problème → Règle → Exemple → GAIN (avec statut de preuve) → Source**.
 
 ---
 
 ## 1. Stratégie de jointure
 
-### RC-1 — Choisir nested loop / hash join / sort merge selon le volume
+### RC-1 — Choisir nested loop / hash join / sort merge selon les volumes réels
 **Problème** : la mauvaise stratégie = I/O ou CPU excessifs.
 **Règle** :
-- **Nested loop** : petite table externe + index sur l'inner → I/O minimal
-- **Hash join** : deux grosses tables sans index → 1 passe chacune
-- **Sort merge** : données déjà triées, éviter le tri externe
-**GAIN** : nested loop bien indexé sur 10 lignes externes = ~10 blocs lus. Hash join mal choisi avec skew = déséquilibre CPU.
+- **Nested loop** : petite table externe + index sur l'inner
+- **Hash join** : deux volumes importants sans index adapté
+- **Sort merge** : données déjà triées
+**GAIN** : les choix dépendent des volumes **après filtre**, de la distribution, de la mémoire, des accès et des statistiques — ne pas déduire « 10 lignes externes = 10 blocs lus ». **Non mesuré** sans plan.
 **Source** : b10736 ch.24 (join methods, 24-66 à 24-77).
 
-### RC-2 — Driving table = la plus sélective après filtres
-**Problème** : la table lue en premier détermine combien de fois les suivantes sont parcourues.
-**Règle** : mettre en driving (outer) la table qui retourne le moins de lignes après WHERE.
+### RC-2 — La forme textuelle ne fixe pas l'ordre des jointures
+**Problème** : une sous-requête dans le FROM n'impose pas la driving table à l'optimiseur.
+**Règle** : étudier cardinalités, sélectivité, statistiques et **plan réellement choisi** ; la forme textuelle ne détermine pas l'ordre d'exécution.
 **Exemple** :
 ```sql
--- ✅ si le filtre sur ol ne retourne que 50 lignes sur 10M :
+-- Le filtre sur ol réduira les lignes, mais c'est le plan qui décide de l'ordre réel :
 FROM (SELECT * FROM order_line WHERE product_id = 42) ol JOIN orders o ON ...
 ```
-**GAIN** : 1M accès à la 2ème table → 50. I/O divisé par 20 000.
-**Source** : b10736 (driving table, join order).
+**GAIN** : **non mesuré** ; un plan identique avant/après est un résultat acceptable.
+**Source** : b10736 (driving table, join order) ; Oracle, query transformations.
 
-### RC-3 — Ordre du WHERE : sélectivité décroissante
-**Problème** : filtrer tard = traiter des lignes inutiles dans les étapes suivantes.
-**Règle** : conditions indexées/égalités d'abord, plages ensuite, non-sargables en dernier.
-**GAIN** : moins de lignes intermédiaires = moins de CPU dans jointures/tris/agrégats suivants.
-**Source** : b10736 ch.22 (optimiseur, évaluation des prédicats).
+### RC-3 — Sargabilité avant ordre d'écriture des prédicats
+**Problème** : l'ordre d'évaluation des prédicats n'est pas garanti par l'ordre d'écriture dans le WHERE.
+**Règle** : optimiser la sargabilité et étudier le plan ; ne pas utiliser l'ordre des `AND` pour empêcher une conversion dangereuse.
+**GAIN** : **non mesuré**.
+**Source** : b10736 ch.22 ; Oracle, query transformations.
 
 ## 2. Structure physique des lignes
 
-### RC-4 — Éviter le row chaining et la row migration
-**Problème** : ligne > bloc = chaînage (N blocs pour 1 ligne) ; UPDATE qui agrandit = migration (I/O + fragmentation).
-**Règle** : PCTFREE adapté (0 read-only, 20-30% si UPDATE) ; LOB plutôt que LONG ; colonnes larges en dernier.
-**GAIN** : pas de chaînage = 1 bloc par ligne. Pas de migration = zéro I/O de déplacement.
-**Source** : DBA I 11-12 : *"LONGs are primarily stored as chained row pieces."*
+### RC-4 — Éviter le row chaining et la row migration (Oracle)
+**Problème** : ligne > bloc = chaînage (N blocs pour 1 ligne) ; UPDATE qui agrandit = migration.
+**Règle** : PCTFREE adapté à la croissance réelle (voir règle essentielle 10) ; `CLOB` plutôt que `LONG`. Changer PCTFREE ne récupère pas instantanément de l'espace et ne garantit pas zéro migration. Distinguer migration et chaining.
+**GAIN** : **non mesuré** ; mesurer les chaînages/migrations avant/après.
+**Source** : DBA I 11-12 ; Oracle, physical attributes clause.
 
-### RC-5 — Ordre des colonnes : fréquentes en premier, LOB en dernier/séparés
-**Problème** : colonnes rarement utilisées en tête de ligne = lues inutilement.
-**Règle** : colonnes fréquemment filtrées/triées en premier dans le CREATE TABLE ; LOB dans une table séparée.
-**GAIN** : blocs plus efficaces, LOB non chargés quand non nécessaires.
+### RC-5 — Projection utile, sans affirmation sur l'ordre des colonnes
+**Problème** : lire des colonnes inutiles (y compris des LOB) alourdit le transfert et le décodage.
+**Règle** : projeter les seules colonnes utiles. L'ordre des colonnes dans la table ne garantit pas d'éviter les lectures de blocs ni le chargement d'un LOB : distinguer projection, stockage in-row/out-of-row et effet des NULL terminaux. Séparer une table seulement sur preuve de bénéfice, avec le coût des jointures évalué.
+**GAIN** : octets réseau et décodage client réduits. **Non mesuré** sur les lectures physiques.
 **Source** : DBA I 9-11/11-12 (block contents).
 
 ## 3. PL/SQL avancé
 
-### RC-6 — `%TYPE` / `%ROWTYPE` pour éviter les conversions implicites
-**Problème** : types en dur = conversion implicite si le type colonne change = index inutilisable.
+### RC-6 — `%TYPE` / `%ROWTYPE` pour rester aligné sur le schéma
+**Problème** : types en dur = conversion implicite si le type colonne change.
 **Règle** : `v_id emp.empno%TYPE; v_emp emp%ROWTYPE;`
-**GAIN** : préserve l'utilisation des index, évite les erreurs de type.
+**GAIN** : évite les erreurs de type et les conversions implicites. **Non mesuré**.
 **Source** : PL/SQL Avancé ch.3.
 
-### RC-7 — Curseurs paramétrés : filtrer côté serveur
-**Problème** : curseur sans WHERE charge toute la table côté client.
-**Règle** : `CURSOR c(p_dept NUMBER) IS SELECT * FROM emp WHERE deptno = p_dept;`
-**GAIN** : seules les lignes utiles quittent le serveur (réseau + mémoire + CPU réduits).
+### RC-7 — Filtrer côté serveur (curseurs paramétrés, requêtes ensemblistes)
+**Problème** : charger toute une table côté client = transfert réseau et mémoire inutiles.
+**Règle** : `CURSOR c(p_dept NUMBER) IS SELECT ... FROM emp WHERE deptno = p_dept;` ou mieux, un traitement SQL ensembliste quand il préserve le métier. Distinguer appels client/serveur et appels PL/SQL internes : un package ne réduit pas à lui seul les round-trips, et un curseur PL/SQL serveur ne transfère pas automatiquement les données au client.
+**GAIN** : seules les lignes utiles quittent le serveur. **Estimé avec hypothèses**.
 **Source** : PL/SQL Avancé ch.6.6.
 
 ## 4. Hiérarchies et agrégats
 
-### RC-8 — `CONNECT BY` plutôt qu'auto-jointures récursives
-**Problème** : auto-jointure récursive = N lectures de la table (N = profondeur).
-**Règle** : `START WITH ... CONNECT BY PRIOR ...` (pas de jointure dans le SELECT).
-**GAIN** : 1 scan au lieu de N.
-**Source** : SQL Avancé ch.2 : *"La requête SELECT ne doit pas contenir de jointure."*
+### RC-8 — `CONNECT BY` pour les hiérarchies (Oracle)
+**Problème** : une auto-jointure récursive peut multiplier les lectures.
+**Règle** : `START WITH ... CONNECT BY PRIOR ...` ; ne pas interdire les jointures dans une requête hiérarchique. Documenter racines, cycles et version. Pas de nombre de scans garanti.
+**GAIN** : **non mesuré** ; dépend du plan.
+**Source** : Oracle, Hierarchical Queries.
 
-### RC-9 — Vues matérialisées pour agrégats fréquents sur gros volumes
-**Problème** : recalculer une agrégation sur 100M de lignes à chaque requête.
-**Règle** : MV avec `REFRESH FAST` + `ENABLE QUERY REWRITE` + PCT.
-**GAIN** : calcul 1× (refresh) au lieu de N× (requêtes). I/O et CPU ÷ ~N.
+### RC-9 — Vues matérialisées : éligibilité et coûts à vérifier (Oracle)
+**Problème** : recalculer une agrégation sur un gros volume à chaque requête peut coûter cher.
+**Règle** : vérifier l'éligibilité `REFRESH FAST`, les logs, la fraîcheur et le query rewrite. Comptabiliser le refresh, le stockage et les écritures. Pas de gain « ÷ nombre de lectures » garanti.
+**GAIN** : calcul fait au refresh plutôt qu'à chaque requête — **estimé avec hypothèses**, à mesurer.
 **Source** : b10736 ch.18.
 
 ## 5. Anti-patterns de structure
 
-| ❌ | ✅ | GAIN |
-|---|---|---|
-| Table 500 colonnes | Normaliser (Merise) | moins de row chaining |
-| `LONG` pour texte long | `CLOB` (locator + stockage séparé) | accès aléatoire, pas de chaînage |
-| `SELECT *` dans vue fréquente | colonnes utiles | pas de LOB chargé |
-| PCTFREE=10% sur table read-only | PCTFREE=0 | ~10% d'espace disque économisé |
-| Curseur sans WHERE | curseur paramétré | moins de transfert réseau |
+| ❌ | ✅ |
+|---|---|
+| Table 500 colonnes | Normaliser (Merise), préserver les instantanés métier |
+| `LONG` pour texte long | `CLOB` (locator + stockage séparé) |
+| `SELECT *` systématique dans vue fréquente | colonnes utiles |
+| PCTFREE inadapté | PCTFREE selon la croissance réelle (Oracle) |
+| Curseur sans WHERE | curseur paramétré ou traitement ensembliste |

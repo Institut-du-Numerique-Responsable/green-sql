@@ -1,43 +1,50 @@
 # green-sql 🌱
 
-Skill d'écoconception pour la couche données : **moins de CPU, moins d'I/O, moins de mémoire, moins de stockage**.
+Eco-design skill for the data layer: **less CPU, less I/O, less memory, less storage**.
+Recommendations are conditional on the DBMS and its version; gains are classified
+measured / estimated / unmeasured.
 
-## Auteur
+## Author
 
-**Guillaume Gallon (gridboy)**
-guillaume.gallon@gmail.com
+**Guillaume Gallon (gridboy)** — guillaume.gallon@gmail.com
 
-## Licence
+## License
 
-Distribué sous **Licence CeCILL v2.1** (licence libre française, voir `LICENSE`
-à la racine du dépôt). Utilisation libre, y compris commerciale, **à condition
-de citer l'auteur** et de conserver les mentions de droits d'auteur.
+Distributed under the **CeCILL v2.1 license** (see the `LICENSE` file at the
+repository root). See the repository root for the full license text and
+copyright notices.
 
-> « Ce logiciel est green-sql, Copyright (c) 2026 Guillaume Gallon (gridboy) —
-> diffusé sous licence CeCILL v2.1 »
-
-## Arborescence
+## Tree
 
 ```
 green-sql/
-├── SKILL.md                  ← point d'entrée
-├── README.md
-├── 01-essentiel/             ← ⭐ top 25 règles + checklist 41 points
-├── 02-requetes/              ← SQL de base et avancé
-├── 03-conception/            ← schéma Merise, index, structure physique
-├── 04-plsql/                 ← PL/SQL sobre et avancé
-├── 05-sgbd-oracle/           ← admin SGBD + optimisation Oracle
-└── 06-avance/                ← pratiques transversales avancées
+├── SKILL.md                  ← entry point
+├── README.md                 ← this file
+├── 01-essentiel/             ← ⭐ top 25 rules + audit checklist
+├── 02-requetes/              ← SQL: basic and advanced
+├── 03-conception/            ← Merise schema, indexes, physical structure
+├── 04-plsql/                 ← lean PL/SQL, basic and advanced
+├── 05-sgbd-oracle/           ← DBMS admin + Oracle tuning
+├── 06-avance/                ← advanced cross-cutting practices
+└── en/                       ← English version (same rules, plain guide in en/SKILL.md)
 ```
 
-Chaque règle : **Problème → Règle → Exemple ❌→✅ → GAIN chiffré → Source** (128 règles).
+Each rule: **Problem → Rule → Example ❌→✅ → GAIN with proof status → Source**.
 
-## Installation
+## Install
+
+From the repository root:
 
 ```bash
-# Vibe
-cp -r green-sql ~/.vibe/skills/
+# Mistral Vibe
+mkdir -p ~/.vibe/skills && cp -r skills/green-sql ~/.vibe/skills/
+
+# Codex (OpenAI)
+mkdir -p ~/.agents/skills && cp -r skills/green-sql ~/.agents/skills/
 
 # Claude Code
-cp -r green-sql ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r skills/green-sql ~/.claude/skills/
 ```
+
+Never silently overwrite an existing installation. Uninstall by deleting the
+`green-sql` directory from the host's `skills` folder.

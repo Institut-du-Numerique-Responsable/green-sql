@@ -7,16 +7,18 @@ Distribué sous licence CeCILL v2.1 (voir LICENSE). Citation de l'auteur requise
 
 🇬🇧 [English version](README.en.md)
 
-> **Du SQL sobre.** Moins de CPU, moins d'I/O disque, moins de mémoire, moins de stockage — donc moins d'énergie consommée.
+> **Du SQL sobre.** green-sql aide les agents IA à auditer des requêtes SQL, du
+> PL/SQL et des schémas de bases de données pour réduire les ressources
+> mobilisées. Le corpus provient de cours Oracle et Merise ; ses recommandations
+> sont conditionnelles et doivent être adaptées au SGBD et à sa version. Le skill
+> préserve les résultats métier et distingue les gains mesurés des gains à vérifier.
 
-Un **skill** (Vibe, Claude Code, et tout agent compatible Agent Skills) qui transforme
-les bonnes pratiques Oracle 9i et Merise en **128 règles d'écoconception actionnables**,
-chacune avec son **gain chiffré**.
+Un **skill** (Agent Skills standard : Vibe, Claude Code, Codex, et tout agent
+compatible) avec des règles sourcées d'écoconception de la couche données.
 
 <!-- Stickers / Badges -->
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-CeCILL%20v2.1-blue.svg?style=for-the-badge" alt="Licence CeCILL v2.1"></a>
-  <img src="https://img.shields.io/badge/règles-128-2ea44f.svg?style=for-the-badge" alt="128 règles">
   <img src="https://img.shields.io/badge/type-Agent%20Skill-8A2BE2.svg?style=for-the-badge" alt="Agent Skill">
   <img src="https://img.shields.io/badge/Green%20IT-Sobriété%20SQL-00C853.svg?style=for-the-badge" alt="Green IT">
   <img src="https://img.shields.io/badge/langue-Français-0055D4.svg?style=for-the-badge" alt="Français">
@@ -29,105 +31,137 @@ chacune avec son **gain chiffré**.
 
 ## Pourquoi ?
 
-Une requête mal écrite peut consommer **10× à 1000× plus de ressources** qu'une
-requête sobre. Un index inutile ralentit toutes les écritures. Un schéma
-redondant gaspille du stockage et de l'énergie à chaque lecture.
+Une requête mal écrite peut mobiliser bien plus de ressources qu'une requête
+sobre. Un index inutile ralentit toutes les écritures. Un schéma avec de la
+redondance accidentelle gaspille du stockage à chaque lecture.
 
-**green-sql** donne à ton agent IA les règles pour détecter et corriger ces
-problèmes automatiquement, avec pour chaque correction le **gain attendu**.
+**green-sql** donne à ton agent IA des règles sourcées pour détecter et corriger
+ces problèmes, en préservant les résultats métier et en classant chaque gain :
+**mesuré**, **estimé avec hypothèses**, ou **non mesuré**.
+
+## Périmètre et limites
+
+Oracle est le socle documentaire ; PL/SQL et l'administration Oracle ne sont pas
+du SQL universel. Le skill fournit des **instructions** : il n'embarque aucun moteur
+SQL ni connexion automatique à une production. Moins de ressources mobilisées
+est un indicateur intermédiaire, pas une mesure directe d'énergie économisée.
 
 ## Exemple concret
 
 ```sql
--- ❌ Avant : full scan + BLOB chargés + sous-requêtes corrélées × N
-SELECT * FROM orders o
-WHERE UPPER(o.status) LIKE '%paid%'
-  AND EXISTS (SELECT o2.id FROM orders o2 WHERE o2.customer_id = o.customer_id);
+-- ❌ Avant : fonction sur la colonne -> pas d'index, full scan
+--    (même projection, même besoin métier : commandes de l'année 2026)
+SELECT id, total_amount, created_at
+FROM orders
+WHERE EXTRACT(YEAR FROM created_at) = 2026;
 
--- ✅ Après green-sql :
--- GAIN : I/O disque ÷ 100, zéro BLOB inutile, 1 parcours au lieu de N
-SELECT o.id, o.total_amount, o.created_at        -- colonnes utiles uniquement
-FROM orders o
-WHERE o.status = 'PAID'                          -- sargable → index utilisable
-  AND o.created_at >= DATE '2026-01-01'
-  AND EXISTS (SELECT 1 FROM customer c WHERE c.id = o.customer_id AND c.active = 1);
+-- ✅ Après : intervalle semi-ouvert sargable sur la colonne DATE
+SELECT id, total_amount, created_at
+FROM orders
+WHERE created_at >= DATE '2026-01-01'
+  AND created_at <  DATE '2027-01-01';
 ```
 
-## Contenu — 128 règles avec GAIN chiffré
+**Problème** : `EXTRACT(YEAR FROM created_at)` empêche l'utilisation d'un index sur `created_at`.
+**Correction** : intervalle semi-ouvert `>= début AND < début année suivante` (inclut tout le 31 décembre).
+**GAIN** : non mesuré par défaut — réduction potentielle de la part de table lue, à mesurer (lectures logiques avant/après).
+**Protocole** : mêmes données, mêmes binds, répétitions documentées, comparaison des résultats en multiensembles.
+
+## Contenu
 
 ```
-.vibe/skills/green-sql/
-├── SKILL.md                  ← point d'entrée, procédure d'audit pas à pas
-├── 01-essentiel/             ← ⭐ TOP 25 règles par impact (Tier 1/2/3) + checklist 41 points
-├── 02-requetes/              ← SQL : EXISTS, WITH, UNION ALL, sargabilité, fonctions analytiques, CONNECT BY...
-├── 03-conception/            ← schéma Merise, index (B-tree/bitmap/covering), jointures, row chaining, PCTFREE
-├── 04-plsql/                 ← BULK COLLECT + FORALL, COMMIT par lots, curseurs, triggers, transactions
-├── 05-sgbd-oracle/           ← tablespaces, statistiques, partition pruning, hints, direct-path, bind variables
-└── 06-avance/                ← GROUPING SETS, ASSM, Resource Manager, Shared Server, GTT, vues matérialisées
+skills/green-sql/                  ← package source unique
+├── SKILL.md                        ← point d'entrée, procédure d'audit
+├── 01-essentiel/                   ← ⭐ top 25 règles + checklist d'audit
+├── 02-requetes/                    ← SQL de base et avancé
+├── 03-conception/                  ← schéma Merise, index, structure physique
+├── 04-plsql/                       ← PL/SQL sobre et avancé
+├── 05-sgbd-oracle/                 ← admin SGBD + optimisation Oracle
+├── 06-avance/                      ← pratiques transversales avancées
+└── en/                             ← traduction anglaise (mêmes règles)
 ```
 
 ### Format de chaque règle
 
 ```
-### Règle SQL-2 — WITH clause pour factoriser
-**Problème** : un bloc coûteux répété est recalculé à chaque occurrence.
-**Règle** : déclarer le bloc dans un WITH pour qu'il ne soit évalué qu'une fois.
+### Règle SQL-2 — WITH (CTE) pour factoriser
+**Problème** : un bloc coûteux peut être recalculé à chaque occurrence.
+**Règle** : déclarer le bloc dans un WITH (peut être fusionné/matérialisé selon le plan).
 **Exemple** : ❌ ... → ✅ WITH agg AS (...) SELECT ...
-**GAIN** : 2 évaluations → 1. CPU et I/O temporaire divisés par le nombre d'occurrences.
-**Source** : Advanced SQL V1 4-26
+**GAIN** : non mesuré par défaut — statut de preuve précisé (mesuré / estimé / non mesuré).
+**Source** : Advanced SQL V1 4-26 ; Oracle, query transformations
 ```
 
 ### Quelques règles phares
 
-| Règle | GAIN |
+| Règle | Gain |
 |---|---|
-| Pas de `SELECT *` | I/O ÷ 10 à ÷ 1000 |
-| Filtres sargables (pas de fonction sur colonne indexée) | full scan → <1% de la table lue |
-| `EXISTS (SELECT 1)` plutôt que `IN`/corrélé | N exécutions → arrêt au 1er match |
-| Schéma normalisé (Merise) | moins de redondance = moins de stockage et d'I/O |
-| `BULK COLLECT` + `FORALL` en PL/SQL | 100 000 context switches → 2 |
-| COMMIT par lots (pas par ligne) | 1000× moins d'I/O redo/undo |
-| Partition pruning (filtrer sur la colonne de partition) | 90% d'I/O économisé sur 10 ans de données |
-| Index ciblé + suppression des inutilisés | écritures accélérées + disque libéré |
+| Projeter les colonnes utiles | octets réseau réduits — **non mesuré** par défaut |
+| Filtres sargables (intervalle semi-ouvert sur DATE) | part de table lue potentiellement réduite |
+| `EXISTS` selon sémantique et plan | non mesuré — comparer les plans |
+| Schéma normalisé (redondance accidentelle) | moins de stockage et d'écritures |
+| `BULK COLLECT` borné + `FORALL` en PL/SQL | échanges réduits selon le nombre de lots |
+| Frontière de commit selon le contrat métier | I/O redo/undo à évaluer, non garanti |
+| Partition pruning (Oracle, justifié) | partitions utiles seules lues — à mesurer |
+| Index ciblés, décisions vérifiables | coût en écriture intégré à l'audit |
 
-## Installation
+## Installation rapide par hôte
+
+Depuis la racine du clone, le package source unique est `skills/green-sql/`.
 
 ```bash
-# Vibe (Mistral)
-cp -r .vibe/skills/green-sql ~/.vibe/skills/
-# puis dans Vibe : /reload puis /green-sql
+# Mistral Vibe
+mkdir -p ~/.vibe/skills && cp -r skills/green-sql ~/.vibe/skills/
+# puis dans Vibe : /green-sql
+
+# Codex (OpenAI)
+mkdir -p ~/.agents/skills && cp -r skills/green-sql ~/.agents/skills/
+# puis dans Codex : $green-sql
 
 # Claude Code
-cp -r .vibe/skills/green-sql ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r skills/green-sql ~/.claude/skills/
 # puis dans Claude : /green-sql
 ```
 
-Le format SKILL.md est le standard **Agent Skills**, portable vers tout agent
-compatible (Vibe, Claude Code, Codex, OpenCode, Cursor...).
+- **Installation existante** : ne jamais écraser silencieusement — supprimer l'ancien
+  répertoire ou copier explicitement après vérification.
+- **Désinstallation** : supprimer le répertoire `green-sql` du dossier `skills` de l'hôte.
+- **Variantes projet** : certains hôtes acceptent des skills au niveau projet — voir leur documentation.
 
 ## Utilisation
 
-1. Charge le skill (`/green-sql`)
+1. Charge le skill (`/green-sql` sur Vibe/Claude, `$green-sql` sur Codex)
 2. Montre-lui un fichier SQL / PL/SQL / un schéma à auditer
-3. Il applique les règles et répond avec : **Problème → Correction → GAIN chiffré**
+3. Il répond avec : **Localisation → Problème → Préconditions/SGBD → Règle →
+   Correction → Vérification sémantique → Gain et statut de preuve → Compromis/risques**
+
+Prompt proposé pour une première demande :
+> « Audite cette requête Oracle 19c. Préserve les résultats et les transactions.
+> Donne les problèmes, les corrections proposées et les mesures nécessaires.
+> N'exécute rien sur la base. »
+
+## Validation et compatibilité
+
+| Hôte | Structure | Essai réel |
+|---|---|---|
+| Mistral Vibe | frontmatter Agent Skills validé | voir docs de validation |
+| Codex | frontmatter Agent Skills validé | voir docs de validation |
+| Claude Code | frontmatter Agent Skills validé | voir docs de validation |
+
+La compatibilité concerne **l'hôte** qui charge les fichiers ; un appel API nu à un
+modèle ne découvre pas un dossier de skills. Inscrire « non testé » quand aucune
+exécution réelle n'a été faite.
 
 ## Sources
 
 Cours Oracle 9i (Introduction to SQL, Advanced SQL, PL/SQL Avancé,
-DBA Fundamentals I & II, Performance Tuning Guide) et Merise (Supinfo).
+DBA Fundamentals I & II, Performance Tuning Guide) et Merise (Supinfo) — sources
+historiques, non redistribuées. Voir `docs/` pour les références officielles
+versionnées.
 
 ## Auteur & Licence
 
 **Guillaume Gallon (gridboy)** — ✉️ guillaume.gallon@gmail.com
 
 Distribué sous **licence CeCILL v2.1** (licence libre française, CEA/CNRS/Inria).
-Utilisation libre, y compris commerciale, **à condition de citer l'auteur** :
-
-> « green-sql, Copyright (c) 2026 Guillaume Gallon (gridboy) — Institut du
-> Numérique Responsable, diffusé sous licence CeCILL v2.1 »
-
-Voir [`LICENSE`](LICENSE) pour le texte intégral.
-
----
-
-*Parce qu'un octet non lu est un watt économisé.* ⚡
+Voir [`LICENSE`](LICENSE) pour le texte de la licence et les mentions de droits.

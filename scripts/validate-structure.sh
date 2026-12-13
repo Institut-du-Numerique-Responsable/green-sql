@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# validate-structure.sh — deterministic structural checks for the green-sql package.
+# No secrets, no database, no model calls. Run from the repository root:
+#   bash scripts/validate-structure.sh
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PKG="$ROOT/skills/green-sql"
+fail=0
+ok()   { echo "PASS: $1"; }
+bad()  { echo "FAIL: $1"; fail=1; }
+
+# 1. Frontmatter: name matches folder, description non-empty, no user-invocable in common core
+name="$(sed -n 's/^name: *//p' "$PKG/SKILL.md" | head -1)"
+[ "$name" = "green-sql" ] && ok "frontmatter name matches folder" || bad "frontmatter name '$name' != folder"
+grep -q '^description:' "$PKG/SKILL.md" && ok "description present" || bad "description missing"
+if grep -q '^user-invocable:' "$PKG/SKILL.md"; then bad "user-invocable present in common frontmatter"; else ok "no user-invocable in common frontmatter"; fi
+
+# 2. Single discoverable entry point: no nested SKILL.md declaring the same name
+nested="$(grep -rl '^name: *green-sql' "$PKG/en" 2>/dev/null || true)"
+[ -z "$nested" ] && ok "no nested homonymous entry point in en/" || bad "nested entry point: $nested"
+
+# 3. License and NOTICE embedded in the package
+[ -f "$PKG/LICENSE" ] && ok "LICENSE embedded in package" || bad "LICENSE missing from package"
+[ -f "$PKG/NOTICE" ] && ok "NOTICE embedded in package" || bad "NOTICE missing from package"
+head -5 "$PKG/LICENSE" | grep -qi "CeCILL" && head -5 "$PKG/LICENSE" | grep -q "2013-06-21" \
+  && ok "LICENSE is official CeCILL 2.1 (2013-06-21)" || bad "LICENSE is not the official CeCILL 2.1 text"
+
+# 4. FR/EN parity of rule IDs
+fr_ids="$(grep -rhoE '^(### (Règle )?[A-Z]+-[0-9]+|### SA-[0-9]+|### PL-A?[0-9]+)' "$PKG" --include='*.md' | grep -v '/en/' | sed -E 's/### (Règle )?//' | sort -u)"
+en_ids="$(grep -rhoE '^(### (Rule )?[A-Z]+-[0-9]+|### SA-[0-9]+|### PL-A?[0-9]+)' "$PKG/en" --include='*.md' | sed -E 's/### (Rule )?//' | sort -u)"
+if [ "$fr_ids" = "$en_ids" ]; then ok "FR/EN rule ID parity ($(echo "$fr_ids" | wc -l | tr -d ' ') IDs)"; else
+  bad "FR/EN rule ID mismatch"; diff <(echo "$fr_ids") <(echo "$en_ids"); fi
+
+# 5. Mirror identical to source
+if diff -r "$PKG" "$ROOT/.vibe/skills/green-sql" >/dev/null 2>&1; then
+  ok ".vibe mirror identical to skills/green-sql"
+else
+  bad ".vibe mirror differs from skills/green-sql (run: rm -rf .vibe/skills/green-sql && cp -r skills/green-sql .vibe/skills/green-sql)"
+fi
+
+# 6. No invented-gain slogans left in rule files
+if grep -rniE 'toujours chiffrer|un octet non lu|10× à 1000×|128 règles|41 points' "$PKG" --include='*.md'; then
+  bad "marketing counters/slogans still present"
+else
+  ok "no invented counters/slogans in package"
+fi
+
+# 7. Isolated install test in a temp HOME
+TMP="$(mktemp -d)"
+mkdir -p "$TMP/.vibe/skills" "$TMP/.agents/skills" "$TMP/.claude/skills"
+cp -r "$PKG" "$TMP/.vibe/skills/green-sql"
+cp -r "$PKG" "$TMP/.agents/skills/green-sql"
+cp -r "$PKG" "$TMP/.claude/skills/green-sql"
+for d in "$TMP/.vibe/skills/green-sql" "$TMP/.agents/skills/green-sql" "$TMP/.claude/skills/green-sql"; do
+  [ -f "$d/SKILL.md" ] && [ -f "$d/LICENSE" ] && ok "autonomous install: $d" || bad "incomplete install: $d"
+done
+rm -rf "$TMP"
+
+echo
+if [ "$fail" -eq 0 ]; then echo "ALL CHECKS PASSED"; else echo "SOME CHECKS FAILED"; exit 1; fi

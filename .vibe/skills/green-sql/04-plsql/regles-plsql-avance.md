@@ -1,70 +1,71 @@
 # Règles PL/SQL avancé
 
-Format : **Problème → Règle → Exemple (❌→✅) → GAIN → Source** (PL/SQL Avancé Supinfo).
+Format : **Problème → Règle → Exemple (❌→✅) → GAIN (avec statut de preuve) → Source** (PL/SQL Avancé Supinfo).
 
 ---
 
-### PL-A1 — Curseurs explicites : `EXIT WHEN` + `%ROWCOUNT` + `CLOSE`
-**Problème** : boucle infinie ou sur toute la table sans contrôle.
-**Règle** : `EXIT WHEN c%ROWCOUNT > 1000` ou `EXIT WHEN c%NOTFOUND`; toujours `CLOSE`.
-**GAIN** : sortir tôt = moins de lignes traitées = moins de CPU/mémoire.
+### PL-A1 — Curseurs explicites : fermeture et limites métier (pas de limite arbitraire)
+**Problème** : boucle sans contrôle de fin ou abandon de lignes non traitées.
+**Règle** : `EXIT WHEN c%NOTFOUND` ; toujours `CLOSE`. Ne **pas** utiliser `EXIT WHEN c%ROWCOUNT > 1000` comme mécanisme générique : il abandonne des lignes si le contrat exige de tout traiter. Distinguer **limite métier** et **taille d'un lot**.
+**GAIN** : traitement complet garanti quand le contrat l'exige. **Non mesuré**.
 **Source** : PL/SQL Avancé ch.6.6.
 
-### PL-A2 — Collections `TABLE OF %ROWTYPE` en package
+### PL-A2 — Collections en package, chargées par lots
 **Problème** : re-requêter la même donnée plusieurs fois.
-**Règle** : charger 1× en collection (`BULK COLLECT`), parcourir N× en mémoire.
-**GAIN** : N requêtes SQL → 1. ⚠️ ne pas charger 10M de lignes en mémoire.
+**Règle** : charger par lots en collection (`BULK COLLECT ... LIMIT`), parcourir en mémoire. Ne pas charger 10M de lignes d'un coup : borner la mémoire.
+**GAIN** : N requêtes SQL → potentiellement 1 (ou quelques lots). **Estimé avec hypothèses**.
 **Source** : PL/SQL Avancé ch.6.6.3.
 
 ### PL-A3 — `BULK COLLECT` + `FORALL`
-**Problème** : 1 context switch SQL↔PL/SQL par ligne.
-**Règle** : lecture par lots + écriture par lots.
-**GAIN** : N switches → 2. Sur 100k lignes : 100 000 → 2.
-**Source** : principe PL/SQL.
+**Problème** : 1 échange SQL↔PL/SQL par ligne.
+**Règle** : lecture par lots + écriture par lots, dernier lot partiel traité, arrêt sur collection vide.
+**GAIN** : réduction des échanges selon le nombre de lots. **Non mesuré** : « N switches → 2 » n'est pas une mesure du CPU total.
+**Source** : Oracle, Bulk SQL and bulk binding.
 
-### PL-A4 — `SAVEPOINT` + `ROLLBACK TO`
-**Problème** : tout annuler et tout refaire après une erreur partielle.
-**Règle** : `SAVEPOINT sp; ... ROLLBACK TO sp;` pour annuler seulement la partie en erreur.
-**GAIN** : évite de retraiter les lignes déjà faites = CPU/undo économisés.
+### PL-A4 — `SAVEPOINT` + `ROLLBACK TO` uniquement si reprise partielle prévue
+**Problème** : annuler toute une transaction après une erreur partielle peut faire perdre des traitements déjà validés.
+**Règle** : `SAVEPOINT sp; ... ROLLBACK TO sp;` uniquement si la reprise partielle est prévue par le contrat ; sinon documenter la frontière transactionnelle. Conserver les informations d'erreur.
+**GAIN** : reprise ciblée quand prévue. **Non mesuré**.
 **Source** : PL/SQL Avancé ch.3.5.
 
-### PL-A5 — `PRAGMA AUTONOMOUS_TRANSACTION` pour audit/log
-**Problème** : logger dans la transaction principale la ralentit (verrous, undo).
-**Règle** : transaction autonome pour le log (ex: triggers LOGON/LOGOFF).
-**GAIN** : log validé indépendamment = transaction principale plus courte = moins de verrous/undo.
-**Source** : PL/SQL Avancé ch.9.2 : *"transaction indépendante qui peut être validée sans affecter les autres."*
+### PL-A5 — `PRAGMA AUTONOMOUS_TRANSACTION` réservé à un besoin explicite
+**Problème** : une transaction autonome n'est pas une optimisation par défaut.
+**Règle** : la réserver au besoin explicite de persister un audit indépendamment de la transaction appelante ; signaler les commits supplémentaires, la visibilité des données et le risque de blocage avec la transaction appelante.
+**GAIN** : log indépendant quand justifié. **Non mesuré**.
+**Source** : PL/SQL Avancé ch.9.2.
 
-### PL-A6 — Trigger Statement vs Row
-**Problème** : Row trigger sur UPDATE de 1M de lignes = 1M exécutions du corps.
-**Règle** : Statement si l'action ne dépend pas des lignes ; Row sinon. `UPDATE OF col` pour cibler.
-**GAIN** : 1 exécution (Statement) vs N (Row). Sur 1M lignes : CPU ÷ 1 000 000.
-**Source** : PL/SQL Avancé 8.2.3 : *"Un trigger Statement ne s'exécute qu'une fois même si aucune ligne n'est concernée."*
+### PL-A6 — Trigger Statement vs Row selon le contrat
+**Problème** : un trigger row sur un UPDATE massif s'exécute par ligne.
+**Règle** : un trigger statement ne remplace un trigger row que si le contrat ne dépend pas de chaque ligne. Ne pas annoncer de gain « CPU ÷ nombre de lignes ».
+**GAIN** : 1 exécution vs N quand le contrat le permet. **Non mesuré** par défaut.
+**Source** : PL/SQL Avancé 8.2.3.
 
-### PL-A7 — `EXECUTE IMMEDIATE` plutôt que `DBMS_SQL`
-**Problème** : DBMS_SQL verbeux = plus de code à parser/maintenir.
-**Règle** : `EXECUTE IMMEDIATE '...' USING bind_var;` (bind obligatoire, anti-injection).
-**GAIN** : natif = moins de parsing. Bind = 1 curseur parsé réutilisable.
+### PL-A7 — SQL dynamique : lier les valeurs, valider les noms d'objets
+**Problème** : concaténation de chaînes = risque d'injection et de re-parse.
+**Règle** : `EXECUTE IMMEDIATE '...' USING bind_var;` — les binds portent sur les **valeurs** ; les noms d'objets ne sont pas des binds : les valider et les citer selon le dialecte. `DBMS_SQL` reste utile quand la structure n'est connue qu'à l'exécution ; le nombre de lignes de code ne prouve pas un coût de parsing.
+**GAIN** : anti-injection + réutilisation de curseur quand les binds sont utilisés. **Non mesuré**.
 **Source** : PL/SQL Avancé ch.7.3.
 
 ### PL-A8 — Packages : surcharge, forward, état persistant
-**Problème** : procédures autonomes appelées en boucle = rechargement du code à chaque appel.
-**Règle** : regrouper dans un package (chargé 1× en mémoire, état persistant entre appels).
-**GAIN** : N chargements → 1. État persistant = pas de recalcul.
+**Problème** : des procédures autonomes appelées en boucle depuis le client multiplient les allers-retours.
+**Règle** : regrouper dans un package. Un package ne réduit pas à lui seul les round-trips client/serveur ; c'est l'appel en lot qui compte.
+**GAIN** : état persistant, chargement du code mutualisé. **Estimé avec hypothèses**.
 **Source** : PL/SQL Avancé ch.5-6.
 
-### PL-A9 — Exceptions : cumuler et logger par lot
-**Problème** : 1 INSERT de log par exception dans une boucle de 1M = 1M d'I/O redo.
-**Règle** : compter les erreurs en mémoire, 1 seul INSERT de log à la fin.
-**GAIN** : 1M INSERT de log → 1 = I/O redo ÷ 1 000 000.
+### PL-A9 — Logger par lot uniquement si le détail d'audit reste complet
+**Problème** : 1 INSERT de log par exception dans une boucle = I/O redo massif.
+**Règle** : cumuler les erreurs en mémoire et logger par lot — uniquement si les détails d'audit nécessaires, la mémoire et le comportement en cas d'échec restent corrects.
+**GAIN** : potentiellement 1 INSERT de log au lieu de N. **Estimé avec hypothèses**.
 **Source** : PL/SQL Avancé ch.3.5.
 
 ### PL-A10 — Anti-patterns à bannir
-| ❌ | ✅ | GAIN |
-|---|---|---|
-| Curseur+DML boucle (N switches) | BULK+FORALL (2 switches) | CPU ÷ N |
-| COMMIT dans boucle (N redo) | COMMIT par lots | I/O ÷ N |
-| Tout charger en collection | curseur par lots | mémoire PGA stable |
-| Row trigger sur update massif | Statement trigger | CPU ÷ nombre de lignes |
-| EXECUTE IMMEDIATE concaténé | USING bind | anti-injection + soft parse |
-| Log par exception | log par lot | I/O ÷ N |
-| Procédure autonome en boucle | package | chargement code ÷ N |
+
+| ❌ | ✅ |
+|---|---|
+| Curseur + DML ligne à ligne | `BULK COLLECT` borné + `FORALL` |
+| COMMIT toutes les N lignes imposé | frontière de commit selon le contrat métier |
+| Tout charger en collection sans limite | curseur par lots, mémoire bornée |
+| Row trigger sur UPDATE massif sans vérification du contrat | statement trigger si le contrat ne dépend pas de chaque ligne |
+| EXECUTE IMMEDIATE concaténé | `USING` bind pour les valeurs, validation des noms d'objets |
+| Log par exception | log par lot si le détail d'audit reste complet |
+| Procédure autonome appelée en boucle depuis le client | package appelé en lot |

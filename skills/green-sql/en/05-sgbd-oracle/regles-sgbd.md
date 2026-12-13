@@ -1,64 +1,65 @@
-# DBMS rules — lean administration
+# DBMS rules — Lean administration (Oracle)
 
-Format: **Problem → Rule → Example → GAIN → Source** (DBA Fundamentals I/II).
+Format: **Problem → Rule → Example → GAIN (with proof status) → Source** (DBA Fundamentals I/II).
+These rules concern **Oracle** and specific versions/editions: do not transpose them to other DBMSs.
 
 ---
 
-### Rule SGBD-1 — `EXTENT MANAGEMENT LOCAL` + ASSM tablespaces
-**Problem**: `DICTIONARY` generates undo on every extent allocation.
-**Rule**: always `LOCAL AUTOALLOCATE` + `SEGMENT SPACE MANAGEMENT AUTO`.
+### Rule SGBD-1 — `EXTENT MANAGEMENT LOCAL` + ASSM when compatible (Oracle)
+**Problem**: `DICTIONARY` generates undo on each extent allocation.
+**Rule**: `LOCAL AUTOALLOCATE` + `SEGMENT SPACE MANAGEMENT AUTO` on compatible tablespaces — ASSM does not apply "everywhere"; under ASSM, `PCTUSED` does not play the same role.
 **Example**:
 ```sql
 -- ✅ CREATE TABLESPACE t DATAFILE 't.dbf' SIZE 1G EXTENT MANAGEMENT LOCAL AUTOALLOCATE SEGMENT SPACE MANAGEMENT AUTO;
 -- ❌ EXTENT MANAGEMENT DICTIONARY  -- generates undo
 ```
-**GAIN**: zero undo for space management = less I/O. Denser blocks = fewer reads.
-**Source**: DBA I 8-12 to 8-14, 9-16: *"Changes to the extent bitmaps do not generate undo information."*
+**GAIN**: zero undo for space management (vs DICTIONARY). **Estimated with assumptions**.
+**Source**: DBA I 8-12 to 8-14, 9-16.
 
-### Rule SGBD-2 — Dedicated, right-sized temporary tablespace
-**Problem**: without a dedicated temp tablespace, sorts saturate SYSTEM.
-**Rule**: dedicated `DEFAULT TEMPORARY TABLESPACE`, right-sized.
-**GAIN**: avoids contention on SYSTEM + wasted space.
+### Rule SGBD-2 — Dedicated, right-sized temporary tablespace (Oracle)
+**Problem**: without a dedicated temporary tablespace, sorts can saturate SYSTEM.
+**Rule**: dedicated `DEFAULT TEMPORARY TABLESPACE`, sized to need.
+**GAIN**: avoids contention on SYSTEM + wasted space. **Estimated with assumptions**.
 **Source**: DBA I 8-18 to 8-22.
 
-### Rule SGBD-3 — Right-sized UNDO
-**Problem**: UNDO too small = ORA-01555 (snapshot too old). Too big = wasted disk.
-**Rule**: size by transaction volume (Automatic Undo Management).
-**GAIN**: avoids costly recalculations (ORA-01555) and waste.
-**Source**: DBA I ch.10 (Sizing an UNDO Tablespace).
+### Rule SGBD-3 — Right-sized UNDO (Oracle)
+**Problem**: UNDO too small = ORA-01555 (snapshot too old). Too large = wasted disk.
+**Rule**: size per transaction volume (Automatic Undo Management).
+**GAIN**: avoids costly re-reads and waste. **Unmeasured**.
+**Source**: DBA I ch.10.
 
-### Rule SGBD-4 — Up-to-date statistics (`DBMS_STATS`)
-**Problem**: stale statistics → optimizer picks bad plans (full scans).
-**Rule**: `EXEC DBMS_STATS.GATHER_SCHEMA_STATS(...)` regularly, with `method_opt => 'FOR ALL COLUMNS SIZE AUTO'` and `cascade => TRUE`.
-**GAIN**: good plan from the start = no avoidable full scan. *"tables are not analyzed"* = bad plans (b10736 24-77).
+### Rule SGBD-4 — Up-to-date statistics, reasoned collection (`DBMS_STATS`, Oracle)
+**Problem**: stale statistics → the optimizer may pick bad plans.
+**Rule**: collect regularly with `method_opt => 'FOR ALL COLUMNS SIZE AUTO'` and `cascade => TRUE` — but examine estimate vs reality, distribution and **collection cost**; avoid blind global collects. Fresh stats do not guarantee an index will be chosen, and a full scan is not necessarily bad.
+**GAIN**: better plans when stats reflect reality. **Unmeasured** by default.
 **Source**: b10736 ch.13/17.
 
-### Rule SGBD-5 — `EXPLAIN PLAN` before/after any optimization
-**Problem**: optimizing blind can make things worse.
-**Rule**: always measure the execution plan before and after.
-**GAIN**: spot costly operations (FULL, SORT TEMP, bad NESTED LOOPS). FULL → RANGE SCAN on 1M rows = tens of GB of I/O saved.
-**Source**: b10736 ch.18-65.
+### Rule SGBD-5 — Read plans: estimates vs actual cursor statistics (Oracle)
+**Problem**: optimizing blindly can make things worse.
+**Rule**: `EXPLAIN PLAN FOR ...; SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);` provides **estimates**. When actual cursor statistics have been collected and are accessible, read them with the correct `SQL_ID`/child (`DBMS_XPLAN.DISPLAY_CURSOR`) — do not promise `DISPLAY_CURSOR` gives measurements without collection. Avoid implicit dependence on AWR/Diagnostics Pack.
+**GAIN**: spot costly operations (FULL, SORT TEMP, bad NESTED LOOPS). **Estimated** (plan) or **measured** (runtime stats) depending on collection.
+**Source**: b10736 ch.18-65; Oracle, DBMS_XPLAN.
 
-### Rule SGBD-6 — Partition large tables
-**Problem**: a query on 100M rows reads everything even if 1% suffices.
-**Rule**: partition by range (date) or hash; filter on the partitioning column to trigger pruning.
-**GAIN**: partition pruning = only relevant partitions are read. *"dramatically reduces the amount of data retrieved from disk"* (b10736 5-18).
+### Rule SGBD-6 — Partitioning justified by measurements (Oracle)
+**Problem**: a big table does not automatically require partitioning.
+**Rule**: partition by range (date) or hash **only with justification**: observed pruning, maintenance, version/edition constraints. Filter on the partitioning column to trigger pruning.
+**GAIN**: partition pruning = only relevant partitions read. **Estimated with assumptions**; measure before/after.
 **Source**: b10736 ch.5.
 
-### Rule SGBD-7 — `NOLOGGING` for massive non-critical operations
-**Problem**: the redo log slows down massive loads.
-**Rule**: `INSERT /*+ APPEND */ ... NOLOGGING` or `CREATE TABLE ... NOLOGGING` for reconstructible data (staging, indexes).
-**GAIN**: zero redo = disk I/O saved on large volumes (several GB of redo avoided on 10M rows).
-**Source**: DBA II ch.6/19.
+### Rule SGBD-7 — `NOLOGGING`: table property + direct-path load, authorized scenario (Oracle)
+**Problem**: redo logging slows bulk loads.
+**Rule**: `INSERT /*+ APPEND */ INTO t NOLOGGING` does **not** enable NOLOGGING at that position. Distinct operations: `ALTER TABLE staging NOLOGGING;` → direct-path load (`INSERT /*+ APPEND */`) → restore `LOGGING`. Eligible operations only, residual redo, FORCE LOGGING, index maintenance, direct-path constraints, restore/standby implications. Switching back to LOGGING does not recreate missing redo. Plan backup or rebuild. Never guarantee "zero redo".
+**GAIN**: redo reduced on eligible operations. **Unmeasured**.
+**Source**: DBA II ch.6/19; Oracle, logging_clause.
 
-### Rule SGBD-8 — Archive/purge cold data into a read-only tablespace
-**Problem**: rarely accessed data pollutes active tables and backups.
-**Rule**: `ALTER TABLESPACE archive READ ONLY;` for cold data.
-**GAIN**: zero redo, excluded from regular backups (less backup storage), less read I/O on active tables.
+### Rule SGBD-8 — Archives: initial backup and verified restore strategy (Oracle)
+**Problem**: rarely accessed data weighs down active tables and backups.
+**Rule**: do not announce "read-only = excluded from backups". An archive requires an **initial backup** and a verified restore strategy. `ALTER TABLESPACE archive READ ONLY` neither moves nor purges data from an active table; later savings depend on the chosen strategy.
+**GAIN**: **unmeasured**; depends on the backup policy.
 **Source**: DBA I 8-26.
 
 ### Rule SGBD-9 — Limit application round-trips
-**Problem**: N individual queries = N network round-trips + N parsings.
-**Rule**: prefer queries returning several rows, or stored procedures server-side.
-**GAIN**: N round-trips → 1. Network latency and parsing CPU divided by N.
-**Source**: DBA II ch.5 (Shared Server).
+**Problem**: N individual queries = N network round-trips + N parses.
+**Rule**: prefer queries returning several rows, or server-side procedures called in batch.
+**GAIN**: N round-trips → potentially 1. **Estimated with assumptions**.
+**Source**: DBA II ch.5.

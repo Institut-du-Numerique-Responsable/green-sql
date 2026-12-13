@@ -1,70 +1,72 @@
-# Eco-design audit checklist — SQL / DBMS
+# Eco-design SQL / DBMS audit checklist
 
-41 checkpoints when reviewing code or a schema. Every unchecked box = wasted resources.
+Check while reviewing code or a schema. Each unchecked point does not automatically
+mean excessive consumption: justify or fix, and classify each gain
+(measured / estimated / unmeasured).
 
 ## SQL queries
-- [ ] No `SELECT *` — only needed columns are read
-- [ ] `EXISTS (SELECT 1 ...)` rather than `IN` for subqueries
-- [ ] `WITH` used to factorize repeated costly blocks
-- [ ] No correlated subquery when a join suffices
-- [ ] `UNION ALL` rather than `UNION` if no dedup needed
+- [ ] Useful columns projected (`SELECT *` only if intentional)
+- [ ] Existence tested with `EXISTS (SELECT 1 ...)`, plan compared with `IN`
+- [ ] `WITH` (CTE) to factorize — without assuming a guaranteed single evaluation
+- [ ] No scalar subquery replaced by INNER JOIN without checking unmatched rows (prefer LEFT JOIN with proven uniqueness)
+- [ ] `UNION ALL` rather than `UNION` if multiplicity allows
 - [ ] `WHERE` before `HAVING` (filter early)
-- [ ] `ORDER BY` justified (otherwise removed — costly sort)
-- [ ] Analytic functions rather than self-joins
-- [ ] `MERGE` rather than separate UPDATE + INSERT
+- [ ] `ORDER BY` justified business-wise (order and pagination stable)
+- [ ] Window functions rather than correlated subqueries, window cost checked
+- [ ] `MERGE` with uniqueness/concurrency/dialect verified
 - [ ] Multitable INSERT rather than several INSERT...SELECT (ETL)
+- [ ] Sargable filters (half-open interval on dates: `>= start AND < next start`)
 
 ## Indexes
-- [ ] Every index has a justification (frequently filtered/sorted column)
-- [ ] No index on a small table or a low-selectivity column (except bitmap in DW)
-- [ ] No redundant index overlapping an existing composite index
-- [ ] Foreign keys indexed
-- [ ] Unused indexes dropped (regular audit)
-- [ ] Functional index for expression filters (UPPER, etc.)
-- [ ] Covering index considered for frequent queries
+- [ ] Each index has a verifiable justification (predicate selectivity, constraint, covering query)
+- [ ] No automatic DROP/REBUILD from a mere absence in statistics
+- [ ] No duplicate index with an existing composite index (covered FK)
+- [ ] Function-based index for equalities on expressions (not for `LIKE '%...%'`)
+- [ ] Covering index considered, write/storage cost included
 
 ## Schema (Merise)
-- [ ] Normalized schema (no data redundancy)
-- [ ] Tight data types (no useless VARCHAR2(4000))
-- [ ] `NOT NULL` columns when always filled
-- [ ] Short primary keys (smaller secondary indexes)
-- [ ] Justified cardinalities (no useless join tables)
-- [ ] Denormalization documented and justified (read-dominant)
+- [ ] Accidental redundancy removed; business snapshots preserved
+- [ ] Right-sized data types (VARCHAR2/NUMBER are variable-length: no automatic physical saving)
+- [ ] `NOT NULL` when the data is mandatory business-wise
+- [ ] Compact primary keys (effect depends on table organization: heap/IOT)
+- [ ] Denormalization justified by load, not by a universal threshold
 
 ## PL/SQL
-- [ ] `BULK COLLECT` + `FORALL` rather than row-by-row cursor + DML
-- [ ] Batch COMMIT (neither per-row nor one giant transaction)
-- [ ] Exceptions handled without needlessly rolling back the transaction
-- [ ] Packages used to cut client↔server round-trips
-- [ ] No cursor + procedure-called-in-loop anti-pattern
-- [ ] DDL outside long transactions (auto-commit)
+- [ ] Bounded `BULK COLLECT` (`LIMIT`) + `FORALL`, last partial batch handled, stop on empty collection
+- [ ] Commit boundary defined by the business contract (no imposed COMMIT every N rows)
+- [ ] Exceptions: propagation and transaction boundaries documented, errors not masked
+- [ ] Client/server calls batched when relevant
+- [ ] No cursor + procedure-in-a-loop anti-pattern (prefer set-based)
+- [ ] DDL outside long transactions
 
-## DBMS / Administration
-- [ ] Tablespaces `EXTENT MANAGEMENT LOCAL` + `SEGMENT SPACE MANAGEMENT AUTO` (ASSM)
+## DBMS / Administration (Oracle, versions specified)
+- [ ] Tablespaces in `EXTENT MANAGEMENT LOCAL` + ASSM when compatible
 - [ ] Dedicated, right-sized temporary tablespace
-- [ ] Right-sized UNDO (neither too small nor too large)
-- [ ] Up-to-date statistics (`DBMS_STATS`) for the optimizer
-- [ ] `EXPLAIN PLAN` checked before/after optimization
-- [ ] Large tables partitioned (partition pruning)
-- [ ] `NOLOGGING` for massive non-critical operations
-- [ ] Cold data archived (read-only tablespace) or purged
-- [ ] `TRUNCATE` rather than `DELETE` to empty a table
-- [ ] PCTFREE matched to UPDATE profile (0-5% if read-only)
-- [ ] Resource Manager configured to cap CPU per group
-- [ ] Shared Server considered for many short connections
+- [ ] Right-sized UNDO
+- [ ] Up-to-date statistics, reasoned collection (`DBMS_STATS`)
+- [ ] Estimated plan (EXPLAIN PLAN) distinguished from actually executed plan (runtime stats)
+- [ ] Partitioning justified by measurements (observed pruning)
+- [ ] `NOLOGGING`: table property + direct-path, authorized scenario, recovery planned
+- [ ] Archives: initial backup and restore strategy verified
+- [ ] `TRUNCATE` used only after FK/privilege/authorization checks
+- [ ] PCTFREE adjusted to real growth (Oracle)
+- [ ] Resource Manager: target version mechanism documented
+- [ ] Shared Server considered for many short connections (PGA/UGA/SGA distinguished)
 
 ## Advanced practices
-- [ ] `GROUPING SETS` rather than `CUBE` when not all groupings are useful
+- [ ] Targeted `GROUPING SETS` rather than `CUBE` when not all grouping sets are useful
 - [ ] Composite columns `(b,c)` in ROLLUP/CUBE to skip useless levels
-- [ ] External tables to read files without loading them into the DB
-- [ ] GTT (`GLOBAL TEMPORARY TABLE`) for reused intermediate results
-- [ ] Sargable filters (no function/leading wildcard on indexed columns)
-- [ ] No implicit type conversion in comparisons
-- [ ] `EXISTS (SELECT 1 ...)` rather than `IN` / correlated subqueries
+- [ ] External tables to read files (real reads accounted for)
+- [ ] GTT for intermediate results (population and cleanup costs included)
+- [ ] No implicit type conversion (typed binds, plan predicates inspected)
+- [ ] `NOT IN` vs `NOT EXISTS`: not equivalent when NULLs are possible
 
-## Environmental impact to document
-For each proposed fix, estimate:
-- **Disk I/O avoided** (fewer blocks read/written)
-- **CPU saved** (fewer context switches, fewer sorts)
-- **Network** (fewer round-trips, less data transferred)
-- **Storage** (dropped indexes, purged data, compact types)
+## Gain evidence
+For each proposed fix, classify the gain:
+- **measured** (before/after data, documented protocol)
+- **estimated with assumptions** (assumptions stated)
+- **unmeasured** (measurement protocol proposed, no invented figure)
+
+Distinguish: latency, CPU, logical/physical reads, writes, network volume,
+peak memory, storage, maintenance time. Do not convert bytes/ms into kWh/CO₂
+without a documented model.

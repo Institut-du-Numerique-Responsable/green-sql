@@ -1,86 +1,88 @@
 # Règles SQL — Requêtes sobres
 
-Format : **Problème → Règle → Exemple (❌→✅) → GAIN → Source**.
+Format : **Problème → Règle → Exemple (❌→✅) → GAIN (avec statut de preuve) → Source**.
 
 ---
 
-### Règle SQL-1 — `EXISTS (SELECT 1 ...)` plutôt que `IN`
-**Problème** : `IN` évalue toute la sous-requête ; `EXISTS` s'arrête au premier match.
-**Règle** : pour un test d'existence, utiliser `EXISTS` avec `SELECT 1` (constante, pas de colonne).
+### Règle SQL-1 — Tester l'existence avec `EXISTS`, selon la sémantique et le plan
+**Problème** : le choix entre `IN`, `EXISTS` et sous-requête corrélée dépend de la sémantique (NULL) et du plan choisi par l'optimiseur, pas d'une hiérarchie universelle.
+**Règle** : pour un test d'existence pur, `EXISTS (SELECT 1 ...)` est un bon candidat, mais comparer les plans ; `IN` et `EXISTS` peuvent devenir le même semi-join. Qualifier les colonnes et comparer des expressions équivalentes des deux côtés du filtre.
 **Exemple** :
 ```sql
--- ❌ WHERE e.id IN (SELECT id FROM dept)        -- évalue tout
--- ❌ WHERE EXISTS (SELECT d.id FROM dept ...)     -- lit une colonne inutile
+-- ❌ WHERE e.id IN (SELECT id FROM dept)          -- clés différentes des deux côtés
 -- ✅ WHERE EXISTS (SELECT 1 FROM dept d WHERE d.id = e.dept_id)
 ```
-**GAIN** : arrêt précoce = I/O et CPU réduits. N lignes externes → ~1 probe par match au lieu de N exécutions complètes.
-**Source** : Advanced SQL V1 4-19 : *"it is faster to select a constant than a column... more efficient than using the IN operator."*
+**GAIN** : **non mesuré**. `EXISTS` peut s'arrêter au premier match ; `SELECT 1` exprime une intention, pas un gain garanti.
+**Source** : Oracle, query transformations.
 
-### Règle SQL-2 — `WITH` clause pour factoriser
-**Problème** : un bloc coûteux répété est recalculé à chaque occurrence.
-**Règle** : déclarer le bloc dans un `WITH` pour qu'il ne soit évalué qu'une fois.
+### Règle SQL-2 — `WITH` (CTE) pour factoriser, sans garantie de calcul unique
+**Problème** : un bloc coûteux peut être recalculé à chaque occurrence s'il est inliné.
+**Règle** : déclarer le bloc dans un `WITH` pour le factoriser — mais une CTE peut être fusionnée/inlinée ou matérialisée selon le moteur, sa version et le plan. Vérifier les recalculs effectifs.
 **Exemple** :
 ```sql
 -- ✅ WITH agg AS (SELECT deptno, SUM(sal) s FROM emp GROUP BY deptno)
 --    SELECT * FROM agg WHERE s > (SELECT AVG(s) FROM agg);
 ```
-**GAIN** : 2 évaluations → 1. CPU et I/O temporaire divisés par le nombre d'occurrences.
-**Source** : Advanced SQL V1 4-26 : *"Evaluates a clause only once... enhancing performance."*
+**GAIN** : **non mesuré**. Peut diviser les évaluations par le nombre d'occurrences si matérialisée ; aucun gain garanti sinon.
+**Source** : Advanced SQL V1 4-26 ; Oracle, query transformations.
 
-### Règle SQL-3 — Jointure plutôt que sous-requête corrélée
-**Problème** : une sous-requête corrélée s'exécute une fois PAR ligne de la table externe.
-**Règle** : remplacer par une jointure quand la sémantique le permet.
+### Règle SQL-3 — Jointure plutôt que sous-requête scalaire, en préservant les lignes
+**Problème** : une sous-requête scalaire corrélée peut être évaluée une fois par ligne externe — mais l'optimiseur peut aussi la décorréler.
+**Règle** : remplacer par une jointure quand la sémantique le permet. Une sous-requête scalaire renvoie une valeur (et peut lever une erreur si plusieurs lignes) ; un `INNER JOIN` **supprime les lignes sans correspondance**. Sous unicité prouvée de la clé cible, préférer `LEFT JOIN`. Sans unicité, ne pas réécrire sans preuve.
 **Exemple** :
 ```sql
--- ❌ SELECT last_name, (SELECT d.name FROM dept d WHERE d.id = e.dept_id) FROM emp e;
--- ✅ SELECT e.last_name, d.name FROM emp e JOIN dept d ON d.id = e.dept_id;
+-- ❌ SELECT e.last_name,
+--        (SELECT d.name FROM dept d WHERE d.id = e.dept_id) AS department_name
+--    FROM emp e;
+-- ✅ Précondition : dept.id est unique.
+--    SELECT e.last_name, d.name AS department_name
+--    FROM emp e LEFT JOIN dept d ON d.id = e.dept_id;
 ```
-**GAIN** : N exécutions de sous-requête → 1 jointure. Sur 100k employés : 100k probes → 1 parcours.
-**Source** : SQL Avancé ch.3 (mécanisme ligne par ligne des sous-requêtes corrélées).
+**GAIN** : **non mesuré**. Le plan réel décide ; une réécriture peut perdre des lignes si la clé est NULL ou absente.
+**Source** : SQL Avancé ch.3 ; Oracle, query transformations.
 
-### Règle SQL-4 — `UNION ALL` plutôt que `UNION`
-**Problème** : `UNION` trie et dédoublonne le résultat entier.
-**Règle** : utiliser `UNION ALL` si les doublons sont impossibles ou acceptables.
-**GAIN** : suppression d'un tri + hash de dédoublonnage sur tout le résultat (CPU + I/O temporaire).
+### Règle SQL-4 — `UNION ALL` quand la multiplicité est acceptable
+**Problème** : `UNION` dédoublonne le résultat entier (par tri ou hash).
+**Règle** : utiliser `UNION ALL` si les doublons sont impossibles ou acceptables. `UNION`, `UNION ALL`, `INTERSECT` et `MINUS` n'ont pas la même sémantique.
+**GAIN** : suppression d'un dédoublonnage complet. **Estimé avec hypothèses** selon le volume et l'algorithme choisi.
 **Source** : SQL Avancé ch.4.2.
 
-### Règle SQL-5 — Lister les colonnes, jamais `SELECT *`
+### Règle SQL-5 — Projeter les colonnes utiles (pas d'interdiction absolue de `SELECT *`)
 **Problème** : `SELECT *` lit toutes les colonnes, y compris BLOB/CLOB/JSON, même inutiles.
-**Règle** : ne sélectionner que les colonnes réellement utilisées.
-**GAIN** : I/O disque, bande passante réseau et mémoire client réduits proportionnellement. Une colonne BLOB de 1 Mo × 10k lignes = 10 Go évités.
+**Règle** : ne sélectionner que les colonnes réellement utilisées — `SELECT *` peut rester intentionnel (ex. `EXISTS (SELECT * ...)`). Distinguer octets réseau, décodage client et lectures physiques de blocs.
+**GAIN** : **non mesuré par défaut**. La projection réduit les octets transmis ; le nombre de blocs lus peut rester identique.
 **Source** : principe fondamental.
 
 ### Règle SQL-6 — Filtrer tôt : `WHERE` avant `HAVING`
 **Problème** : `HAVING` filtre après agrégation (sur les groupes), `WHERE` filtre avant (sur les lignes).
 **Règle** : mettre les filtres sur lignes individuelles dans `WHERE`, réserver `HAVING` aux filtres sur agrégats.
-**GAIN** : moins de lignes à agréger = moins de CPU et de mémoire temporaire.
+**GAIN** : moins de lignes à agréger = moins de CPU et de mémoire temporaire. **Estimé avec hypothèses**.
 **Source** : principe SQL standard.
 
-### Règle SQL-7 — Fonctions analytiques plutôt qu'auto-jointures
-**Problème** : calculer un rang/moyenne par département via sous-requête corrélée = N exécutions.
-**Règle** : utiliser `OVER (PARTITION BY ...)` pour les calculs de fenêtre.
+### Règle SQL-7 — Fonctions analytiques plutôt qu'auto-jointures, en vérifiant le coût
+**Problème** : calculer une moyenne par département via sous-requête corrélée peut coûter N exécutions.
+**Règle** : utiliser `OVER (PARTITION BY ...)` pour les calculs de fenêtre — mais une fenêtre peut trier et déborder en temporaire. Vérifier la sémantique (département NULL : une sous-requête `e2.deptno = e.deptno` ne trouve pas les NULL, une fenêtre `PARTITION BY deptno` les regroupe — vérifier `NOT NULL` ou adapter).
 **Exemple** :
 ```sql
--- ❌ sous-requête corrélée AVG par dept (N exécutions)
--- ✅ SELECT e.*, AVG(sal) OVER (PARTITION BY deptno) FROM emp e;  -- 1 passe
+-- ✅ SELECT e.*, AVG(sal) OVER (PARTITION BY deptno) FROM emp e;
 ```
-**GAIN** : 1 scan de la table au lieu de N. Fonctions : `RANK()`, `ROW_NUMBER()`, `LAG()`, `LEAD()`, `SUM() OVER()`.
+**GAIN** : potentiellement 1 passe au lieu de N. **Non mesuré** ; le tri de la fenêtre a un coût.
 **Source** : SQL Avancé ch.1.3.
 
-### Règle SQL-8 — `MERGE` plutôt que UPDATE + INSERT séparés
-**Problème** : deux requêtes = deux parcours des données.
-**Règle** : utiliser `MERGE` pour faire les deux en une seule passe.
-**GAIN** : 2 scans → 1 scan de la source.
-**Source** : principe SQL avancé.
+### Règle SQL-8 — `MERGE` avec précautions (unicité, concurrence, dialecte)
+**Problème** : UPDATE + INSERT séparés = potentiellement deux parcours des données.
+**Règle** : `MERGE` peut faire les deux en une passe, mais ne garantit pas un seul scan ni un remplacement sans risque. Vérifier l'unicité de la source, la concurrence, les erreurs possibles, les triggers et le dialecte. Mesurer le plan.
+**GAIN** : potentiellement 1 scan de la source au lieu de 2. **Non mesuré** par défaut.
+**Source** : principe SQL avancé ; Oracle, MERGE.
 
 ### Règle SQL-9 — INSERT multitable plutôt que plusieurs INSERT...SELECT
-**Problème** : N `INSERT...SELECT` sur la même source = N lectures de la source.
-**Règle** : utiliser `INSERT ALL ... SELECT` (une seule lecture de la source).
-**GAIN** : N scans de la source → 1. Peut être parallélisé et direct-path.
-**Source** : Advanced SQL V1 6-4 : *"significant performance improvement over multiple INSERT...SELECT statements."*
+**Problème** : N `INSERT...SELECT` sur la même source = N lectures potentielles de la source.
+**Règle** : utiliser `INSERT ALL ... SELECT` (une seule lecture de la source). Peut être parallélisé et direct-path.
+**GAIN** : N scans de la source → potentiellement 1. **Estimé avec hypothèses** selon le plan.
+**Source** : Advanced SQL V1 6-4.
 
-### Règle SQL-10 — `ORDER BY` justifié, sinon supprimé
-**Problème** : un tri sur grosse table sans index adapté = tri externe sur disque (I/O temporaire massif).
-**Règle** : ne garder `ORDER BY` que si l'ordre est requis ; créer un index sur la clé de tri si fréquent.
-**GAIN** : suppression d'un SORT externe = économie de plusieurs Go d'I/O temporaire sur 1M de lignes.
+### Règle SQL-10 — `ORDER BY` justifié, en préservant ordre métier et pagination stable
+**Problème** : un tri sur grosse table sans index adapté peut provoquer un tri externe sur disque.
+**Règle** : ne garder `ORDER BY` que si l'ordre est requis métierment ; créer un index sur la clé de tri si fréquent. La déduplication d'un `UNION` peut se faire par tri ou par hash — ne pas en déduire que tout `ORDER BY` est un simple coût à retirer.
+**GAIN** : suppression d'un SORT externe = économie d'I/O temporaire. **Estimé avec hypothèses**.
 **Source** : principe, confirmé par EXPLAIN PLAN (opération SORT ORDER BY).

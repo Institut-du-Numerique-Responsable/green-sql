@@ -2,13 +2,13 @@
 name: green-sql
 description: >
   Load this skill to audit, fix and optimize SQL queries, PL/SQL code and
-  database schemas for lower environmental impact (sobriety / green IT).
+  database schemas for lower resource footprint (sobriety / green IT).
   Use it when the user asks to optimize SQL performance, review a database
   schema, reduce the resource footprint of a SGBD, apply eco-design rules to
   the data layer, or mentions green/sobriety concerns about SQL/PL/SQL/DB
-  code. 128 sourced rules with quantified gains, from Oracle 9i courses and
-  Merise. Auteur : Guillaume Gallon (gridboy), licence CeCILL v2.1.
-user-invocable: true
+  code. Sourced rules from Oracle 9i courses and Merise, with conditional
+  recommendations and measured/estimated/unmeasured gains. Auteur :
+  Guillaume Gallon (gridboy), licence CeCILL v2.1.
 license: CeCILL-2.1
 compatibility: Agent Skills standard (Vibe, Claude Code, Codex, OpenCode, Cursor)
 metadata:
@@ -29,9 +29,15 @@ guillaume.gallon@gmail.com
 
 ## Mission
 
-Transformer les bonnes pratiques Oracle/Merise en règles d'écoconception
-applicables au code. Objectif : **moins de CPU, moins d'I/O disque, moins
-de mémoire, moins de stockage = moins d'énergie consommée**.
+Aider les agents IA à auditer des requêtes SQL, du PL/SQL et des schémas de
+bases de données pour réduire les ressources mobilisées. Le corpus provient
+de cours Oracle et Merise ; ses recommandations sont **conditionnelles** et
+doivent être adaptées au SGBD et à sa version. Le skill **préserve les
+résultats métier** et distingue les gains **mesurés** des gains **à vérifier**.
+
+Moins de ressources mobilisées est un indicateur intermédiaire, pas une
+mesure directe d'énergie économisée : ne jamais convertir des octets ou des
+millisecondes en kWh/CO₂ sans modèle et hypothèses explicités.
 
 ## Arborescence (ordre de lecture conseillé)
 
@@ -40,7 +46,7 @@ green-sql/
 ├── SKILL.md                          ← ce fichier
 ├── 01-essentiel/                     ← ⭐ COMMENCER ICI
 │   ├── regles-essentielles.md         ← top 25 règles par impact (Tier 1/2/3)
-│   └── checklist-audit.md            ← checklist 41 points pour auditer un code
+│   └── checklist-audit.md            ← checklist d'audit pour un code
 ├── 02-requetes/                      ← REQUÊTES SQL
 │   ├── regles-sql.md                 ← base (EXISTS, WITH, UNION ALL, sargabilité...)
 │   └── regles-sql-avance.md          ← avancé (OVER, ROLLUP, opérateurs d'ensemble, CONNECT BY)
@@ -63,35 +69,59 @@ green-sql/
 ```
 ### Règle XX-N — Titre court
 **Problème** : ce qui consomme inutilement (1 phrase)
-**Règle** : l'action à appliquer (impératif)
-**Exemple** : ❌ code mauvais → ✅ code sobre
-**GAIN** : ressource(s) économisée(s) + ordre de grandeur (ex: "I/O disque ÷ 100")
+**Règle** : l'action à appliquer, avec ses préconditions
+**Exemple** : ❌ code mauvais → ✅ code sobre (sémantiquement équivalent)
+**GAIN** : ressource(s) économisée(s) + **statut de preuve** (mesuré / estimé avec hypothèses / non mesuré)
 **Source** : cours/document d'où vient la règle
 ```
 
 Quand tu appliques une règle, produis toujours cette structure dans ta
-réponse : **Problème → Correction → GAIN**.
+réponse :
+**Localisation → Problème → Préconditions/SGBD → Règle → Correction →
+Vérification sémantique → Gain et statut de preuve → Compromis/risques**.
 
 ## Procédure d'audit
 
-1. **Lire `01-essentiel/regles-essentielles.md`** pour le top 25.
-2. **Approfondir** dans le dossier concerné (02 à 06) selon le domaine du code.
-3. **Vérifier** avec `01-essentiel/checklist-audit.md` (41 points).
-4. Pour chaque problème trouvé :
+1. **Identifier** le SGBD, sa version, le contexte (OLTP/analytique), le
+   résultat métier à préserver et les informations disponibles. Demander
+   uniquement ce qui bloque ; poursuivre l'analyse statique avec des
+   hypothèses signalées.
+2. **Lire `01-essentiel/regles-essentielles.md`** pour le top des règles.
+3. **Approfondir** dans le dossier concerné (02 à 06) selon le domaine du code.
+   Ne transposer aucune recommandation Oracle (PL/SQL, ASSM, tablespaces,
+   `DBMS_STATS`, `CONNECT BY`) vers PostgreSQL/MySQL/SQL Server.
+4. **Vérifier** avec `01-essentiel/checklist-audit.md`.
+5. Pour chaque problème trouvé :
    - **Problème** : ce qui consomme des ressources inutilement
-   - **Règle appliquée** : laquelle (numéro + titre)
-   - **Correction** : code sobre (diff si code existant)
-   - **GAIN** : I/O / CPU / mémoire / stockage économisés, chiffré si possible
-5. Ne jamais supprimer de données ni modifier un schéma en production
-   sans autorisation explicite.
+   - **Règle appliquée** : laquelle (numéro + titre) et ses préconditions
+   - **Correction** : code sobre, sémantiquement équivalent (lignes,
+     multiplicité, NULL, types, bornes temporelles, ordre, atomicité)
+   - **Vérification sémantique** : ce qui garantit que le résultat métier est préservé
+   - **GAIN** : classé **mesuré**, **estimé avec hypothèses**, ou **non mesuré**.
+     Sans données : « gain potentiel à mesurer », jamais un facteur inventé.
+6. **Un audit est une lecture et une proposition.** Il n'autorise aucun DML,
+   DDL, changement de journalisation, suppression d'index ou collecte coûteuse
+   sur une production. Ne jamais exécuter TRUNCATE, DROP, NOLOGGING ou un
+   benchmark mutateur pendant un audit. Ne jamais prétendre avoir exécuté un
+   plan ou mesuré un gain sans l'avoir fait. Sans accès à une base, fournir
+   un protocole de vérification et annoncer cette limite.
 
 ## Principes transversaux
 
-- **Mesurer avant d'optimiser** : EXPLAIN PLAN / plans d'exécution.
+- **Préserver la sémantique** : mêmes lignes, mêmes multiplicités, mêmes NULL,
+  mêmes bornes temporelles. Comparer à charge, données, paramètres, cache et
+  concurrence documentés.
+- **Mesurer avant d'optimiser** : distinguer plan estimé et plan réellement
+  exécuté (`EXPLAIN ANALYZE` exécute la requête ; choisir un environnement de
+  test autorisé).
+- **Classer chaque gain** : mesuré / estimé avec hypothèses / non mesuré.
+  Distinguer latence, CPU, lectures logiques/physiques, écritures, volume
+  réseau, mémoire maximale, stockage et temps de maintenance. Un coût estimé
+  de l'optimiseur n'est pas une mesure d'exécution.
 - **Sobriété > force brute** : requête bien écrite > matériel surdimensionné.
-- **Pas de redondance** : une donnée stockée une fois.
+- **Pas de redondance accidentelle** : une donnée stockée une fois — mais
+  préserver les instantanés métier volontaires (prix facturé, etc.).
 - **Limiter les écritures** : chaque DML = redo/undo = I/O disque.
-- **Toujours chiffrer le GAIN** (÷10, ÷100, ×1000 moins d'I/O).
 
 ## Hors scope (ne pas charger ce skill pour)
 

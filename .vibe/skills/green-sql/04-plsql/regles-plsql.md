@@ -1,58 +1,64 @@
 # Règles PL/SQL — Procédures sobres
 
-Format : **Problème → Règle → Exemple (❌→✅) → GAIN → Source**.
+Format : **Problème → Règle → Exemple (❌→✅) → GAIN (avec statut de preuve) → Source**.
 
 ---
 
-### Règle PLSQL-1 — `BULK COLLECT` + `FORALL` plutôt que boucle ligne à ligne
-**Problème** : chaque FETCH/INSERT individuel = 1 context switch SQL↔PL/SQL (coûteux en CPU).
-**Règle** : lire par lots (`BULK COLLECT INTO`) et écrire par lots (`FORALL`).
+### Règle PLSQL-1 — `BULK COLLECT` + `FORALL` bornés, mémoire sous contrôle
+**Problème** : chaque FETCH/INSERT individuel = 1 échange SQL↔PL/SQL par ligne.
+**Règle** : lire par lots (`FETCH ... BULK COLLECT ... LIMIT`) et écrire par lots (`FORALL`) — avec collection déclarée, traitement du **dernier lot partiel**, arrêt propre sur collection vide, FORALL sur collection dense non vide et fermeture du curseur. Ne **jamais** charger une table entière en mémoire (`SELECT * BULK COLLECT` sans LIMIT peut saturer la PGA) : préférer un SQL ensembliste quand il préserve les règles métier.
 **Exemple** :
 ```sql
--- ❌ FOR r IN (SELECT * FROM emp) LOOP INSERT INTO arch VALUES r; END LOOP;  -- N switches
--- ✅ SELECT * BULK COLLECT INTO t FROM emp;
---    FORALL i IN t.FIRST..t.LAST INSERT INTO arch VALUES t(i);  -- 2 switches
+-- ❌ FOR r IN (SELECT * FROM emp) LOOP INSERT INTO arch VALUES r; END LOOP;
+-- ✅ DECLARE
+--      CURSOR c IS SELECT * FROM emp;
+--      TYPE t_tab IS TABLE OF emp%ROWTYPE;
+--      t t_tab;
+--    BEGIN
+--      OPEN c;
+--      LOOP
+--        FETCH c BULK COLLECT INTO t LIMIT 1000;
+--        EXIT WHEN t.COUNT = 0;
+--        FORALL i IN 1..t.COUNT INSERT INTO arch VALUES t(i);
+--        -- traiter aussi le dernier lot partiel (t.COUNT < 1000)
+--      END LOOP;
+--      CLOSE c;
+--    END;
 ```
-**GAIN** : N context switches → 2. Sur 100k lignes : 100 000 → 2 (CPU de switching ÷ 50 000).
-**Source** : principe PL/SQL Avancé.
+**GAIN** : réduction des échanges selon le nombre de lots et les instructions. **Non mesuré** : un ratio « N switches → 2 » n'est pas une mesure du CPU total.
+**Source** : Oracle, Bulk SQL and bulk binding.
 
-### Règle PLSQL-2 — COMMIT par lots, ni par ligne ni jamais
-**Problème** : COMMIT par ligne = I/O redo/undo disque × N. Transaction géante = undo énorme + verrous longs.
-**Règle** : COMMIT tous les N enregistrements (ex: 1000).
-**Exemple** :
-```sql
--- ❌ COMMIT; dans la boucle  → 100k I/O redo
--- ❌ un seul COMMIT à la fin → undo de 100k lignes
--- ✅ COMMIT tous les 1000  → 100 I/O redo
-```
-**GAIN** : 100 000 COMMIT → 100 = 1000× moins d'I/O redo/undo disque.
-**Source** : PL/SQL Avancé ch.3.5 : *"Une transaction regroupe l'ensemble des ordres DML depuis le dernier COMMIT."*
+### Règle PLSQL-2 — Frontière de commit selon le contrat métier (jamais imposée)
+**Problème** : un COMMIT par ligne = I/O redo/undo à chaque itération ; une transaction géante = undo énorme et non récupérable par simple ROLLBACK.
+**Règle** : la frontière de transaction vient du **besoin métier** (atomicité, reprise, idempotence, acceptation de validation partielle). Ne jamais imposer « COMMIT tous les N enregistrements » comme règle universelle. Un COMMIT final unique peut être correct. Moins de commits peut réduire les attentes de synchronisation du redo ; cela ne divise pas le volume redo/undo des DML par le même facteur.
+**GAIN** : **non mesuré** ; dépend du contrat transactionnel.
+**Source** : PL/SQL Avancé ch.3.5 ; Oracle, PL/SQL error handling.
 
-### Règle PLSQL-3 — Gérer les exceptions sans annuler inutilement
-**Problème** : une exception non traitée annule toute la transaction en cours.
-**Règle** : bloc imbriqué avec `EXCEPTION` pour ne valider que ce qui a réussi.
-**GAIN** : évite de retraiter les lignes déjà faites = CPU et I/O économisés.
-**Source** : PL/SQL Avancé ch.3.5.
+### Règle PLSQL-3 — Gérer les exceptions sans masquer les erreurs
+**Problème** : une exception non gérée n'implique pas systématiquement le rollback de **toute** la transaction — cela dépend de la propagation, de l'appelant et des frontières transactionnelles.
+**Règle** : documenter propagation et frontières ; ne pas valider silencieusement les réussites ni masquer les erreurs. Utiliser des savepoints uniquement si la reprise partielle est prévue ; conserver les informations d'erreur nécessaires.
+**GAIN** : reprise ciblée quand prévue. **Non mesuré**.
+**Source** : PL/SQL Avancé ch.3.5 ; Oracle, PL/SQL error handling.
 
-### Règle PLSQL-4 — Packages pour réduire les allers-retours réseau
-**Problème** : chaque appel de procédure autonome = 1 aller-retour client↔serveur (réseau + parsing).
-**Règle** : regrouper les traitements dans un package appelé une fois.
-**GAIN** : N appels réseau → 1. Sur 1000 appels : 1000 round-trips → 1 (latence réseau ÷ 1000).
+### Règle PLSQL-4 — Regrouper les appels pour réduire les allers-retours client/serveur
+**Problème** : chaque appel de procédure autonome depuis le client = 1 aller-retour réseau.
+**Règle** : regrouper les traitements dans un package appelé une fois. Distinguer appels **client/serveur** et appels PL/SQL **internes** : un package ne réduit pas à lui seul les round-trips, et une procédure indépendante n'est pas rechargée à chaque appel. C'est l'interface en lot qui peut réduire les appels.
+**GAIN** : N appels réseau → potentiellement 1. **Estimé avec hypothèses**.
 **Source** : PL/SQL Avancé ch.5-6.
 
 ### Règle PLSQL-5 — Éviter le pattern curseur + procédure appelée dans la boucle
-**Problème** : `FOR r IN (curseur) LOOP ma_proc(r.id); END LOOP` = N appels de procédure + N context switches.
-**Règle** : remplacer par une opération set-based (UPDATE/INSERT...SELECT).
+**Problème** : `FOR r IN (curseur) LOOP ma_proc(r.id); END LOOP` = N appels de procédure + N échanges.
+**Règle** : remplacer par une opération ensembliste (UPDATE/INSERT...SELECT) quand elle préserve le métier.
 **Exemple** :
 ```sql
--- ❌ boucle curseur qui appelle RAISE_SALARY(empno) pour chaque ligne (PL/SQL Avancé p.22)
--- ✅ UPDATE emp SET sal = sal * 1.1;  -- une seule requête
+-- ❌ boucle curseur qui appelle une procédure pour chaque ligne
+-- ✅ UPDATE emp SET sal = sal * 1.1 WHERE ...;  -- une seule requête
 ```
-**GAIN** : N appels PL/SQL + N switches → 1 requête SQL. CPU divisé par N.
+**GAIN** : potentiellement 1 requête au lieu de N appels. **Non mesuré** par défaut.
 **Source** : PL/SQL Avancé p.22 (anti-pattern PROCESS_EMPS).
 
 ### Règle PLSQL-6 — DDL hors des transactions longues
-**Problème** : `CREATE`/`DROP`/`ALTER` sont auto-commit → cassent la transaction en cours.
+**Problème** : `CREATE`/`DROP`/`ALTER` valident implicitement (auto-commit) et rompent la transaction en cours.
 **Règle** : ne pas intercaler de DDL dans une grosse transaction DML.
-**GAIN** : évite les réservations de ressources inutiles et les rollbacks partiels.
-**Source** : PL/SQL Avancé : *"DROP FUNCTION est un ordre DDL, auto-commité, non annulable par ROLLBACK."*
+**GAIN** : évite les réservations de ressources inutiles et les rollbacks partiels. **Non mesuré**.
+**Source** : PL/SQL Avancé : un ordre DDL est auto-commit et non annulable par ROLLBACK.

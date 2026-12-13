@@ -1,71 +1,72 @@
 # Checklist d'audit écoconception SQL / SGBD
 
 À cocher lors de la revue d'un code ou d'un schéma. Chaque point non
-respecté = une consommation de ressources inutile.
+respecté n'implique pas automatiquement une consommation excessive :
+justifier ou corriger, et classer chaque gain (mesuré / estimé / non mesuré).
 
 ## Requêtes SQL
-- [ ] `SELECT *` évité — seules les colonnes nécessaires sont lues
-- [ ] `EXISTS (SELECT 1 ...)` plutôt que `IN` pour les sous-requêtes
-- [ ] `WITH` utilisé pour factoriser les blocs coûteux répétés
-- [ ] Pas de sous-requête corrélée quand une jointure suffit
-- [ ] `UNION ALL` plutôt que `UNION` si pas de doublons à éliminer
+- [ ] Colonnes utiles projetées (`SELECT *` seulement si intentionnel)
+- [ ] Test d'existence avec `EXISTS (SELECT 1 ...)`, plan comparé avec `IN`
+- [ ] `WITH` (CTE) pour factoriser — sans supposer un calcul unique garanti
+- [ ] Pas de sous-requête scalaire remplacée par INNER JOIN sans vérification des lignes sans correspondance (préférer LEFT JOIN sous unicité prouvée)
+- [ ] `UNION ALL` plutôt que `UNION` si la multiplicité le permet
 - [ ] `WHERE` avant `HAVING` (filtrer tôt)
-- [ ] `ORDER BY` justifié (sinon supprimé — tri coûteux)
-- [ ] Fonctions analytiques plutôt que auto-jointures
-- [ ] `MERGE` plutôt que UPDATE + INSERT séparés
+- [ ] `ORDER BY` justifié métierment (ordre et pagination stables préservés)
+- [ ] Fonctions analytiques plutôt que sous-requêtes corrélées, coût de fenêtre vérifié
+- [ ] `MERGE` avec unicité/concurrence/dialecte vérifiés
 - [ ] INSERT multitable plutôt que plusieurs INSERT...SELECT (ETL)
+- [ ] Filtres sargables (intervalle semi-ouvert sur les dates : `>= début AND < début suivant`)
 
 ## Index
-- [ ] Chaque index a une justification (colonne filtrée/triée souvent)
-- [ ] Pas d'index sur table petite ou colonne peu sélective (hors bitmap WH)
-- [ ] Pas d'index redondant avec un index composite existant
-- [ ] Clés étrangères indexées
-- [ ] Index inutilisés supprimés (audit régulier)
-- [ ] Index fonctionnels pour les filtres sur expression (UPPER, etc.)
-- [ ] Index couvrant (covering) envisagé pour les requêtes fréquentes
+- [ ] Chaque index a une justification vérifiable (sélectivité du prédicat, contrainte, requête couvrante)
+- [ ] Pas de DROP/REBUILD automatique depuis une simple absence dans les statistiques
+- [ ] Pas d'index en double avec un index composite existant (FK déjà couverte)
+- [ ] Index fonctionnel pour les égalités sur expression (pas pour `LIKE '%...%'`)
+- [ ] Index couvrant envisagé, coût en écriture/stockage intégré
 
 ## Schéma (Merise)
-- [ ] Schéma normalisé (pas de redondance de données)
-- [ ] Types de données au plus juste (pas de VARCHAR2(4000) inutile)
-- [ ] Colonnes `NOT NULL` quand toujours renseignées
-- [ ] Clés primaires courtes (réduit la taille des index secondaires)
-- [ ] Cardinalités justifiées (pas de tables de jonction inutiles)
-- [ ] Dénormalisation documentée et justifiée (lecture dominante)
+- [ ] Redondance accidentelle éliminée ; instantanés métier préservés
+- [ ] Types de données au plus juste (VARCHAR2/NUMBER de longueur variable : pas d'économie physique automatique)
+- [ ] `NOT NULL` quand la donnée est obligatoire métierment
+- [ ] Clés primaires compactes (effet selon l'organisation de table : heap/IOT)
+- [ ] Dénormalisation justifiée par la charge, pas par un seuil universel
 
 ## PL/SQL
-- [ ] `BULK COLLECT` + `FORALL` plutôt que curseur + DML ligne par ligne
-- [ ] COMMIT par lots (ni par ligne, ni transaction géante)
-- [ ] Exceptions gérées sans annuler la transaction inutilement
-- [ ] Packages utilisés pour réduire les allers-retours client↔serveur
-- [ ] Pas d'anti-pattern curseur + procédure appelée dans la boucle
-- [ ] DDL hors des transactions longues (auto-commit)
+- [ ] `BULK COLLECT` borné (`LIMIT`) + `FORALL`, dernier lot partiel traité, arrêt sur collection vide
+- [ ] Frontière de commit définie par le contrat métier (pas de COMMIT toutes les N lignes imposé)
+- [ ] Exceptions : propagation et frontières transactionnelles documentées, erreurs non masquées
+- [ ] Appels client/serveur regroupés en lot quand pertinent
+- [ ] Pas d'anti-pattern curseur + procédure appelée dans la boucle (préférer l'ensembliste)
+- [ ] DDL hors des transactions longues
 
-## SGBD / Administration
-- [ ] Tablespaces en `EXTENT MANAGEMENT LOCAL` + `SEGMENT SPACE MANAGEMENT AUTO` (ASSM)
+## SGBD / Administration (Oracle, versions précisées)
+- [ ] Tablespaces en `EXTENT MANAGEMENT LOCAL` + ASSM quand compatible
 - [ ] Tablespace temporaire dédié et dimensionné au juste
-- [ ] UNDO dimensionné au juste (ni trop petit ni trop grand)
-- [ ] Statistiques à jour (`DBMS_STATS`) pour l'optimiseur
-- [ ] `EXPLAIN PLAN` vérifié avant/après optimisation
-- [ ] Grosses tables partitionnées (partition pruning)
-- [ ] `NOLOGGING` pour les opérations massives non critiques
-- [ ] Données froides archivées (tablespace read-only) ou purgées
-- [ ] `TRUNCATE` plutôt que `DELETE` pour vider une table
-- [ ] PCTFREE ajusté au profil d'UPDATE (0-5% si lecture seule)
-- [ ] Resource Manager configuré pour plafonner la conso CPU par groupe
-- [ ] Shared Server envisagé si nombreuses connexions courtes
+- [ ] UNDO dimensionné au juste
+- [ ] Statistiques à jour, collecte raisonnée (`DBMS_STATS`)
+- [ ] Plan estimé (EXPLAIN PLAN) distingué du plan réellement exécuté (stats runtime)
+- [ ] Partitionnement justifié par des mesures (pruning observé)
+- [ ] `NOLOGGING` : propriété de table + direct-path, scénario autorisé, restauration prévue
+- [ ] Archives : sauvegarde initiale et stratégie de restauration vérifiées
+- [ ] `TRUNCATE` utilisé uniquement après vérification FK/droits/autorisation
+- [ ] PCTFREE ajusté à la croissance réelle (Oracle)
+- [ ] Resource Manager : mécanisme de la version cible documenté
+- [ ] Shared Server envisagé si nombreuses connexions courtes (PGA/UGA/SGA distingués)
 
 ## Pratiques avancées
-- [ ] `GROUPING SETS` plutôt que `CUBE` quand tous les groupements ne sont pas utiles
+- [ ] `GROUPING SETS` ciblé plutôt que `CUBE` quand tous les groupements ne servent pas
 - [ ] Colonnes composites `(b,c)` dans ROLLUP/CUBE pour sauter les niveaux inutiles
-- [ ] Tables externes pour lire des fichiers sans les charger en base
-- [ ] GTT (`GLOBAL TEMPORARY TABLE`) pour les résultats intermédiaires réutilisés
-- [ ] Filtres sargables (pas de fonction/wildcard leading sur colonnes indexées)
-- [ ] Pas de conversion implicite de type dans les comparaisons
-- [ ] `EXISTS (SELECT 1 ...)` plutôt que `IN` / sous-requêtes corrélées
+- [ ] Tables externes pour lire des fichiers (lectures réelles comptabilisées)
+- [ ] GTT pour résultats intermédiaires (coût de population et nettoyage pris en compte)
+- [ ] Pas de conversion implicite de type (binds typés, prédicats du plan inspectés)
+- [ ] `NOT IN` vs `NOT EXISTS` : non équivalents en présence de NULL
 
-## Impact environnemental à documenter
-Pour chaque correction proposée, estimer :
-- **I/O disque évités** (moins de blocs lus/écrits)
-- **CPU économisé** (moins de context switches, moins de tris)
-- **Réseau** (moins d'allers-retours, moins de données transférées)
-- **Stockage** (index supprimés, données purgées, types compacts)
+## Preuve des gains
+Pour chaque correction proposée, classer le gain :
+- **mesuré** (données avant/après, protocole documenté)
+- **estimé avec hypothèses** (hypothèses explicitées)
+- **non mesuré** (protocole de mesure proposé, aucun chiffre inventé)
+
+Distances : latence, CPU, lectures logiques/physiques, écritures, volume réseau,
+mémoire maximale, stockage, temps de maintenance. Ne pas convertir octets/ms
+en kWh/CO₂ sans modèle documenté.

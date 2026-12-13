@@ -1,6 +1,6 @@
 # Règles Index — Accès sobres aux données
 
-Format : **Problème → Règle → Exemple → GAIN → Source** (DBA Fundamentals I ch.12).
+Format : **Problème → Règle → Exemple → GAIN (avec statut de preuve) → Source** (DBA Fundamentals I ch.12).
 
 ---
 
@@ -9,51 +9,50 @@ Format : **Problème → Règle → Exemple → GAIN → Source** (DBA Fundament
 **Règle** :
 - **B-tree** : haute cardinalité, plages (`BETWEEN`, `>`), `ORDER BY`, OLTP
 - **Bitmap** : basse cardinalité (peu de valeurs distinctes), data warehouse, lecture seule
-**GAIN** : B-tree sur colonne à haute cardinalité = accès O(log n). Bitmap en OLTP concurrent = verrous et rebuild coûteux.
+**GAIN** : B-tree sur colonne à haute cardinalité = accès O(log n). Bitmap en OLTP concurrent = verrous et rebuild coûteux. **Estimé avec hypothèses** selon la charge.
 **Source** : DBA I 12-5 à 12-9.
 
-### Règle IDX-2 — N'indexer que ce qui sert
-**Problème** : chaque index ralentit les écritures (maintenance = I/O redo) et occupe du disque.
-**Règle** : indexer uniquement les colonnes fréquentes en `WHERE`/`JOIN`/`ORDER BY`, les clés étrangères, les colonnes sélectives. PAS les petites tables, PAS les colonnes peu sélectives (sauf bitmap WH).
+### Règle IDX-2 — Indexer selon la sélectivité du prédicat, pas par principe
+**Problème** : chaque index ralentit les écritures (maintenance = redo) et occupe du disque — mais une valeur rare, un index composite, une contrainte ou une requête couvrante peuvent justifier un index même sur une petite table ou une colonne peu cardinale.
+**Règle** : indexer les colonnes fréquentes en `WHERE`/`JOIN`/`ORDER BY` et les contraintes nécessaires. Distinguer **cardinalité de la colonne** et **sélectivité du prédicat**. Ne pas interdire tous les index sur petites tables ou colonnes binaires à 2 valeurs : un prédicat sur valeur rare peut les justifier.
 **Exemple** :
 ```sql
--- ✅ CREATE INDEX idx_emp_dept ON emp(deptno);  -- si WHERE deptno fréquent
--- ❌ CREATE INDEX idx_emp_sexe ON emp(sexe);    -- 2 valeurs = peu sélectif en OLTP
+-- ✅ CREATE INDEX idx_emp_dept ON emp(deptno);  -- si WHERE deptno fréquent ET sélectif
 ```
-**GAIN** : chaque index inutile = 100% de coût en écriture, 0% de bénéfice en lecture.
+**GAIN** : chaque index inutile = coût en écriture sans bénéfice. **Non mesuré** par défaut.
 **Source** : DBA I 12-14 (guidelines).
 
-### Règle IDX-3 — Supprimer les index inutilisés
-**Problème** : un index jamais utilisé par l'optimiseur consomme stockage et ralentit les écritures.
-**Règle** : auditer régulièrement (`V$OBJECT_USAGE`, stats d'utilisation) et `DROP INDEX` les inutilisés.
-**GAIN** : espace disque libéré + écritures accélérées. Sur 1000 index dont 200 inutilisés : 20% d'I/O d'écriture économisé.
+### Règle IDX-3 — Supprimer un index uniquement sur preuve
+**Problème** : un index jamais utilisé consomme stockage et ralentit les écritures — mais l'absence d'utilisation observée ne prouve pas l'inutilité.
+**Règle** : auditer (`V$OBJECT_USAGE`, stats d'utilisation) en vérifiant la **période d'observation**, les traitements rares, les contraintes PK/UNIQUE, les dépendances FK et la concurrence. Proposer une suppression avec preuve, validation et retour arrière ; **ne jamais exécuter un DROP INDEX pendant un audit**.
+**GAIN** : espace disque libéré + écritures accélérées, une fois la preuve faite. **Non mesuré** ; retirer tout ratio fictif (ex. « 20 % d'I/O économisé »).
 **Source** : DBA I 12-30.
 
-### Règle IDX-4 — Rebuild / Coalesce les index fragmentés
-**Problème** : après beaucoup de DELETE/INSERT, l'index est fragmenté (blocs partiellement vides).
-**Règle** : `ALTER INDEX ... REBUILD ONLINE` ou `COALESCE` périodiquement.
-**GAIN** : index compact = moins de blocs lus par requête. Un index 2× moins fragmenté = 2× moins d'I/O.
+### Règle IDX-4 — Rebuild/Coalesce uniquement sur mesure du problème
+**Problème** : après beaucoup de DELETE/INSERT, un index peut être fragmenté (blocs partiellement vides).
+**Règle** : ne pas prescrire de REBUILD/COALESCE périodique par défaut. Mesurer le problème, l'espace récupérable et les coûts/contraintes de l'opération (y compris support de ONLINE selon la version). Un taux de remplissage ne suffit pas à justifier une reconstruction.
+**GAIN** : **non mesuré** ; décider sur mesures.
 **Source** : DBA I 12-22 à 12-25.
 
-### Règle IDX-5 — Indexer les clés étrangères
-**Problème** : sans index sur la FK, une suppression sur la table parent verrouille toute la table enfant.
-**Règle** : toujours indexer les clés étrangères.
-**GAIN** : évite les full table locks sur les grosses tables enfants = disponibilité + moins de contention.
+### Règle IDX-5 — Évaluer l'indexation des clés étrangères selon le moteur
+**Problème** : sans index sur la FK, certaines opérations sur la table parent peuvent verrouiller largement la table enfant.
+**Règle** : ne pas prescrire « toujours indexer les FK ». Évaluer selon le moteur, le volume des DML parent/enfant, la contention, et l'existence d'un index composite déjà présent (une FK déjà couverte ne doit pas déclencher de doublon). Expliquer les enjeux Oracle sans annoncer un verrouillage identique dans tous les moteurs.
+**GAIN** : disponibilité améliorée quand justifié. **Non mesuré** par défaut.
 **Source** : DBA I ch.13, Advanced SQL V1 ch.6.
 
-### Règle IDX-6 — Index fonctionnel pour les filtres sur expression
-**Problème** : `WHERE UPPER(last_name) = 'SMITH'` ne peut pas utiliser d'index normal.
-**Règle** : créer un index fonctionnel `CREATE INDEX ... ON emp(UPPER(last_name))`.
-**GAIN** : full scan → index range scan sur l'expression.
+### Règle IDX-6 — Index fonctionnel pour les égalités sur expression
+**Problème** : `WHERE UPPER(last_name) = 'SMITH'` ne peut pas utiliser d'index B-tree classique.
+**Règle** : créer un index fonctionnel `CREATE INDEX ... ON emp(UPPER(last_name))` — cela aide une **égalité** sur `UPPER(col)`, mais ne transforme pas automatiquement `LIKE '%texte%'` en recherche sélective B-tree. Conserver casse, accents et sémantique de recherche.
+**GAIN** : full scan → index range scan possible sur l'expression. **Estimé avec hypothèses**.
 **Source** : Advanced SQL V1 6-24.
 
-### Règle IDX-7 — Covering index (index couvrant)
-**Problème** : lire la table en plus de l'index = 2 I/O par ligne (index + table).
-**Règle** : inclure dans l'index toutes les colonnes nécessaires à la requête (index-only scan).
+### Règle IDX-7 — Index couvrant, en intégrant le coût en écriture
+**Problème** : lire la table en plus de l'index = accès index + table par ligne.
+**Règle** : inclure dans l'index les colonnes nécessaires à la requête (index-only scan) — un accès couvrant ne vaut pas systématiquement « 2 I/O → 1 ». Intégrer le coût en écriture et en stockage. Dans un B-tree Oracle `(deptno, sal)`, les lignes où **toutes** les clés sont NULL peuvent manquer de l'index : ne pas garantir un index-only scan sans plan ni contraintes adaptées.
 **Exemple** :
 ```sql
 -- ✅ CREATE INDEX idx_emp_dept_sal ON emp(deptno, sal);
---    SELECT deptno, SUM(sal) FROM emp GROUP BY deptno;  -- lit uniquement l'index
+--    SELECT deptno, SUM(sal) FROM emp GROUP BY deptno;  -- peut lire uniquement l'index
 ```
-**GAIN** : index-only scan = zéro accès à la table = I/O divisé par 2 (voire plus).
+**GAIN** : potentiellement zéro accès à la table. **Non mesuré** sans plan.
 **Source** : principe Oracle, DBA I ch.12.
