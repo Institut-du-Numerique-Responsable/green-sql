@@ -14,14 +14,14 @@ compatibility: Agent Skills standard (Vibe, Claude Code, Codex, OpenCode, Cursor
 metadata:
   display-name: "Green SQL — SQL sobre & performant"
   short-description: "Des requêtes et des schémas qui consomment moins de ressources"
-  author: "Guillaume Gallon (gridboy) — Institut du Numérique Responsable"
-  author-url: "https://institutnr.org"
+  author: "Guillaume Gallon (gridboy)"
 ---
 
 # Green SQL — SQL sobre & performant
 
-> **Auteur** : Guillaume Gallon (gridboy) — Institut du Numérique Responsable
-> https://institutnr.org — guillaume.gallon@gmail.com
+> **Auteur** : Guillaume Gallon (gridboy)
+> 
+guillaume.gallon@gmail.com
 > **Licence** : CeCILL v2.1 (libre, avec obligation de citation de l'auteur)
 > Voir `LICENSE` à la racine du dépôt.
 

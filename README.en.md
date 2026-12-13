@@ -1,6 +1,5 @@
 <!--
 green-sql — Copyright (c) 2026 Guillaume Gallon (gridboy)
-Institut du Numérique Responsable — https://institutnr.org
 Distributed under CeCILL v2.1 license (see LICENSE). Author attribution required.
 -->
 
@@ -13,7 +12,7 @@ Oracle 9i and Merise best practices into **128 actionable eco-design rules**,
 each with a **quantified gain**.
 
 [![Licence CeCILL v2.1](https://img.shields.io/badge/licence-CeCILL%20v2.1-blue.svg)](LICENSE)
-[![Author](https://img.shields.io/badge/author-Guillaume%20Gallon%20(gridboy)-green.svg)](https://institutnr.org)
+[![Author](https://img.shields.io/badge/author-Guillaume%20Gallon%20(gridboy)-green.svg))
 
 🇫🇷 [Version française](README.md)
 
@@ -107,8 +106,7 @@ Performance Tuning Guide) and Merise (Supinfo).
 
 ## Author & License
 
-**Guillaume Gallon (gridboy)** — Institut du Numérique Responsable
-🌐 https://institutnr.org — ✉️ guillaume.gallon@gmail.com
+**Guillaume Gallon (gridboy)** — ✉️ guillaume.gallon@gmail.com
 
 Distributed under **CeCILL v2.1** (French free license, CEA/CNRS/Inria).
 Free use, including commercial, **with mandatory author attribution**:

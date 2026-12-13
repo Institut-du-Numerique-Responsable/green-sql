@@ -4,8 +4,8 @@ Eco-design skill for the data layer: **less CPU, less I/O, less memory, less sto
 
 ## Author
 
-**Guillaume Gallon (gridboy)** — Institut du Numérique Responsable
-https://institutnr.org — guillaume.gallon@gmail.com
+**Guillaume Gallon (gridboy)**
+guillaume.gallon@gmail.com
 
 ## License
 

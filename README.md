@@ -1,6 +1,5 @@
 <!--
 green-sql — Copyright (c) 2026 Guillaume Gallon (gridboy)
-Institut du Numérique Responsable — https://institutnr.org
 Distribué sous licence CeCILL v2.1 (voir LICENSE). Citation de l'auteur requise.
 -->
 
@@ -15,7 +14,7 @@ les bonnes pratiques Oracle 9i et Merise en **128 règles d'écoconception actio
 chacune avec son **gain chiffré**.
 
 [![Licence CeCILL v2.1](https://img.shields.io/badge/licence-CeCILL%20v2.1-blue.svg)](LICENSE)
-[![Auteur](https://img.shields.io/badge/auteur-Guillaume%20Gallon%20(gridboy)-green.svg)](https://institutnr.org)
+[![Auteur](https://img.shields.io/badge/auteur-Guillaume%20Gallon%20(gridboy)-green.svg))
 
 ---
 
@@ -110,8 +109,7 @@ DBA Fundamentals I & II, Performance Tuning Guide) et Merise (Supinfo).
 
 ## Auteur & Licence
 
-**Guillaume Gallon (gridboy)** — Institut du Numérique Responsable
-🌐 https://institutnr.org — ✉️ guillaume.gallon@gmail.com
+**Guillaume Gallon (gridboy)** — ✉️ guillaume.gallon@gmail.com
 
 Distribué sous **licence CeCILL v2.1** (licence libre française, CEA/CNRS/Inria).
 Utilisation libre, y compris commerciale, **à condition de citer l'auteur** :

@@ -4,8 +4,8 @@ Skill d'écoconception pour la couche données : **moins de CPU, moins d'I/O, mo
 
 ## Auteur
 
-**Guillaume Gallon (gridboy)** — Institut du Numérique Responsable
-https://institutnr.org — guillaume.gallon@gmail.com
+**Guillaume Gallon (gridboy)**
+guillaume.gallon@gmail.com
 
 ## Licence
 
@@ -14,7 +14,7 @@ Distribué sous **Licence CeCILL v2.1** (licence libre française, voir `LICENSE
 de citer l'auteur** et de conserver les mentions de droits d'auteur.
 
 > « Ce logiciel est green-sql, Copyright (c) 2026 Guillaume Gallon (gridboy) —
-> Institut du Numérique Responsable, diffusé sous licence CeCILL v2.1 »
+> diffusé sous licence CeCILL v2.1 »
 
 ## Arborescence
 

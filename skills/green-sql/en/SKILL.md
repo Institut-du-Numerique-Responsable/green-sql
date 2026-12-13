@@ -14,15 +14,15 @@ compatibility: Agent Skills standard (Vibe, Claude Code, Codex, OpenCode, Cursor
 metadata:
   display-name: "Green SQL — lean & performant SQL"
   short-description: "Queries and schemas that consume fewer resources"
-  author: "Guillaume Gallon (gridboy) — Institut du Numérique Responsable"
-  author-url: "https://institutnr.org"
+  author: "Guillaume Gallon (gridboy)"
   lang: en
 ---
 
 # Green SQL — lean & performant SQL
 
-> **Author**: Guillaume Gallon (gridboy) — Institut du Numérique Responsable
-> https://institutnr.org — guillaume.gallon@gmail.com
+> **Author**: Guillaume Gallon (gridboy)
+> 
+guillaume.gallon@gmail.com
 > **License**: CeCILL v2.1 (free, attribution required). See `LICENSE` at repo root.
 > 🇫🇷 French version: `../SKILL.md` and sibling folders.
 
