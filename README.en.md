@@ -37,10 +37,17 @@ these issues while preserving business results, classifying each gain as
 
 ## Scope and limits
 
-Oracle is the documentary baseline; PL/SQL and Oracle administration are not
-universal SQL. The skill provides **instructions**: it embeds no SQL engine and
-no automatic connection to production. Less resource usage is an intermediate
-indicator, not a direct measure of energy saved.
+The skill covers three DBMS families, **without transposing one engine's rules to another**:
+
+| Family | Folder | Examples |
+|---|---|---|
+| Oracle (historical documentary baseline) | `02`–`06` | PL/SQL, ASSM, tablespaces, `DBMS_STATS`, `CONNECT BY` |
+| Open source | `07-open/` | PostgreSQL (`EXPLAIN ANALYZE`, partial indexes), MySQL/MariaDB (`ANALYZE TABLE`), SQLite (relational properties only) |
+| Mainframe | `08-mainframe/` | DB2 for z/OS (`RUNSTATS`, `PLAN_TABLE`, BIND/host variables, `FETCH FIRST`, MIPS cost) |
+
+The skill provides **instructions**: it embeds no SQL engine and no automatic connection
+to production. Less resource usage is an intermediate indicator, not a direct measure
+of energy saved.
 
 ## Example
 
@@ -74,6 +81,8 @@ skills/green-sql/                  ← single source package
 ├── 04-plsql/                       ← lean PL/SQL, basic and advanced
 ├── 05-sgbd-oracle/                 ← DBMS admin + Oracle tuning
 ├── 06-avance/                      ← advanced cross-cutting practices
+├── 07-open/                        ← open-source DBMS: PostgreSQL, MySQL/MariaDB, SQLite
+├── 08-mainframe/                   ← mainframe: DB2 for z/OS (RUNSTATS, PLAN_TABLE, MIPS...)
 └── en/                             ← English translation (same rules)
 ```
 

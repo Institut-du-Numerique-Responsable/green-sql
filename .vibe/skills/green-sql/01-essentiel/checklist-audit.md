@@ -53,6 +53,21 @@ justifier ou corriger, et classer chaque gain (mesuré / estimé / non mesuré).
 - [ ] Resource Manager : mécanisme de la version cible documenté
 - [ ] Shared Server envisagé si nombreuses connexions courtes (PGA/UGA/SGA distingués)
 
+## SGBD open source (PostgreSQL, MySQL/MariaDB, SQLite)
+- [ ] Plan réellement exécuté lu (`EXPLAIN ANALYZE` PostgreSQL, `EXPLAIN FORMAT=JSON` MySQL 8) sur environnement de test autorisé
+- [ ] Index partiels/couvrants envisagés quand le prédicat est stable (PostgreSQL)
+- [ ] `ANALYZE TABLE` après chargements massifs significatifs (MySQL/MariaDB)
+- [ ] Frontière de commit selon le contrat métier (pas de nombre fixe)
+- [ ] SQLite utilisé uniquement pour illustrer une propriété relationnelle, jamais pour valider un plan Oracle/PL/SQL
+
+## Mainframe (DB2 for z/OS)
+- [ ] `RUNSTATS` ciblé (HISTOGRAM si distribution skewed), collecte raisonnée
+- [ ] Plan lu via EXPLAIN / PLAN_TABLE ; plan estimé distingué des mesures réelles
+- [ ] Variables hôtes (bind) avec types cohérents pour partager le plan
+- [ ] Pagination explicite (`FETCH FIRST n ROWS ONLY`) avec ordre stable
+- [ ] Curseur `WITH HOLD` choisi selon le contrat ; impact sur les verrous documenté
+- [ ] Coût mesuré aussi en MIPS (CPU facturable), pas seulement en temps de réponse
+
 ## Pratiques avancées
 - [ ] `GROUPING SETS` ciblé plutôt que `CUBE` quand tous les groupements ne servent pas
 - [ ] Colonnes composites `(b,c)` dans ROLLUP/CUBE pour sauter les niveaux inutiles

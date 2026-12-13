@@ -27,8 +27,11 @@ explicit model and assumptions.
    result to preserve and the available information. Ask only for what blocks;
    continue static analysis with stated assumptions.
 2. Read `01-essentiel/regles-essentielles.md` (top rules), then the relevant
-   folder (02–06). Never transpose Oracle recommendations (PL/SQL, ASSM,
-   tablespaces, `DBMS_STATS`, `CONNECT BY`) to PostgreSQL/MySQL/SQL Server.
+   folder (02–08): 02–06 = Oracle, 07 = open-source DBMS (PostgreSQL,
+   MySQL/MariaDB, SQLite), 08 = mainframe (DB2 for z/OS). Never transpose a
+   recommendation from one engine to another (PL/SQL, ASSM, `DBMS_STATS`,
+   `CONNECT BY`, RUNSTATS...). Do not transpose Oracle to PostgreSQL/MySQL/SQL
+   Server, nor the reverse.
 3. Verify with `01-essentiel/checklist-audit.md`.
 4. For each issue: **Location → Problem → Preconditions/DBMS → Rule → Fix →
    Semantic check → Gain and proof status → Trade-offs/risks**.

@@ -53,6 +53,21 @@ mean excessive consumption: justify or fix, and classify each gain
 - [ ] Resource Manager: target version mechanism documented
 - [ ] Shared Server considered for many short connections (PGA/UGA/SGA distinguished)
 
+## Open-source DBMS (PostgreSQL, MySQL/MariaDB, SQLite)
+- [ ] Actually executed plan read (`EXPLAIN ANALYZE` PostgreSQL, `EXPLAIN FORMAT=JSON` MySQL 8) in an authorized test environment
+- [ ] Partial/covering indexes considered when the predicate is stable (PostgreSQL)
+- [ ] `ANALYZE TABLE` after significant bulk loads (MySQL/MariaDB)
+- [ ] Commit boundary per business contract (no fixed count)
+- [ ] SQLite used only to illustrate a relational property, never to validate an Oracle plan or PL/SQL
+
+## Mainframe (DB2 for z/OS)
+- [ ] Targeted `RUNSTATS` (HISTOGRAM if skewed distribution), reasoned collection
+- [ ] Plan read via EXPLAIN / PLAN_TABLE; estimated plan distinguished from real measurements
+- [ ] Host variables (binds) with consistent types to share the plan
+- [ ] Explicit pagination (`FETCH FIRST n ROWS ONLY`) with stable ordering
+- [ ] `WITH HOLD` cursor chosen per contract; locking impact documented
+- [ ] Cost also measured in MIPS (billable CPU), not just response time
+
 ## Advanced practices
 - [ ] Targeted `GROUPING SETS` rather than `CUBE` when not all grouping sets are useful
 - [ ] Composite columns `(b,c)` in ROLLUP/CUBE to skip useless levels

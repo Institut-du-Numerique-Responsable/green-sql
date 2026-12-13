@@ -30,10 +30,20 @@ skills/green-sql/
 ├── 04-plsql/                 ← PL/SQL rules
 ├── 05-sgbd-oracle/           ← DBMS admin + Oracle tuning rules
 ├── 06-avance/                ← advanced cross-cutting practices
+├── 07-open/                  ← open-source DBMS rules (PostgreSQL, MySQL/MariaDB, SQLite)
+├── 08-mainframe/             ← mainframe rules (DB2 for z/OS)
 └── en/                       ← English translation (same rule IDs)
     ├── SKILL.md             ← plain English guide (NOT a second entry point)
     └── ...                   ← mirrors the FR folders
 ```
+
+## DBMS families covered (no cross-engine transposition)
+
+| Family | Folders | Examples |
+|---|---|---|
+| Oracle (historical documentary baseline) | `02`–`06` | PL/SQL, ASSM, tablespaces, `DBMS_STATS`, `CONNECT BY` |
+| Open source | `07-open/` | PostgreSQL, MySQL/MariaDB, SQLite |
+| Mainframe | `08-mainframe/` | DB2 for z/OS |
 
 ## Languages and entry point
 

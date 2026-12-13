@@ -26,6 +26,8 @@ green-sql/
 ├── 04-plsql/                 ← lean PL/SQL, basic and advanced
 ├── 05-sgbd-oracle/           ← DBMS admin + Oracle tuning
 ├── 06-avance/                ← advanced cross-cutting practices
+├── 07-open/                  ← open-source DBMS (PostgreSQL, MySQL/MariaDB, SQLite)
+├── 08-mainframe/             ← mainframe (DB2 for z/OS)
 └── en/                       ← this English version (plain guide in en/SKILL.md)
 ```
 

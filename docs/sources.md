@@ -24,6 +24,10 @@ assumed present on a user machine.
 - Oracle, Bulk SQL and bulk binding: https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/bulk-sql-and-bulk-binding.html
 - Oracle, PL/SQL error handling: https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/plsql-error-handling.html
 - PostgreSQL, EXPLAIN (incl. ANALYZE): https://www.postgresql.org/docs/current/sql-explain.html
+- PostgreSQL, partial indexes: https://www.postgresql.org/docs/current/indexes-partial.html
+- PostgreSQL, VACUUM: https://www.postgresql.org/docs/current/sql-vacuum.html
+- MySQL/MariaDB, ANALYZE TABLE: https://dev.mysql.com/doc/refman/8.0/en/analyze-table.html
+- IBM DB2 for z/OS documentation (RUNSTATS, EXPLAIN/PLAN_TABLE, BIND, DECLARE CURSOR, FETCH FIRST, monitoring/accounting): https://www.ibm.com/docs/en/db2-for-zos
 - Agent Skills specification: https://agentskills.io/specification
 - Codex skills: https://developers.openai.com/codex/skills
 - Mistral Vibe skills: https://docs.mistral.ai/vibe/code/cli/skills

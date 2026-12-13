@@ -41,10 +41,17 @@ ces problèmes, en préservant les résultats métier et en classant chaque gain
 
 ## Périmètre et limites
 
-Oracle est le socle documentaire ; PL/SQL et l'administration Oracle ne sont pas
-du SQL universel. Le skill fournit des **instructions** : il n'embarque aucun moteur
-SQL ni connexion automatique à une production. Moins de ressources mobilisées
-est un indicateur intermédiaire, pas une mesure directe d'énergie économisée.
+Le skill couvre trois familles de SGBD, **sans transposition d'un moteur à l'autre** :
+
+| Famille | Dossier | Exemples |
+|---|---|---|
+| Oracle (socle documentaire historique) | `02`–`06` | PL/SQL, ASSM, tablespaces, `DBMS_STATS`, `CONNECT BY` |
+| Open source | `07-open/` | PostgreSQL (`EXPLAIN ANALYZE`, index partiels), MySQL/MariaDB (`ANALYZE TABLE`), SQLite (propriétés relationnelles uniquement) |
+| Mainframe | `08-mainframe/` | DB2 for z/OS (`RUNSTATS`, `PLAN_TABLE`, BIND/variables hôtes, `FETCH FIRST`, coût en MIPS) |
+
+Le skill fournit des **instructions** : il n'embarque aucun moteur SQL ni connexion
+automatique à une production. Moins de ressources mobilisées est un indicateur
+intermédiaire, pas une mesure directe d'énergie économisée.
 
 ## Exemple concret
 
@@ -78,6 +85,8 @@ skills/green-sql/                  ← package source unique
 ├── 04-plsql/                       ← PL/SQL sobre et avancé
 ├── 05-sgbd-oracle/                 ← admin SGBD + optimisation Oracle
 ├── 06-avance/                      ← pratiques transversales avancées
+├── 07-open/                        ← SGBD open source : PostgreSQL, MySQL/MariaDB, SQLite
+├── 08-mainframe/                   ← mainframe : DB2 for z/OS (RUNSTATS, PLAN_TABLE, MIPS...)
 └── en/                             ← traduction anglaise (mêmes règles)
 ```
 
