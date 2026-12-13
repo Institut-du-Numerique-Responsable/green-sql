@@ -4,6 +4,19 @@ Skill d'écoconception pour la couche données : SQL, PL/SQL et SGBD sobres.
 
 **Objectif** : moins de CPU, moins d'I/O disque, moins de mémoire, moins de stockage = moins d'énergie consommée.
 
+## Auteur
+
+**Guillaume Gallon (gridboy)** — Institut du Numérique Responsable
+https://institutnr.org — guillaume.gallon@gmail.com
+
+## Licence
+
+**CeCILL v2.1** (licence libre française) — voir `LICENSE`.
+Utilisation libre, y compris commerciale, **à condition de citer l'auteur** :
+
+> « green-sql, Copyright (c) 2026 Guillaume Gallon (gridboy) — Institut du
+> Numérique Responsable, diffusé sous licence CeCILL v2.1 »
+
 ## Arborescence du skill
 
 ```

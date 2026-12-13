@@ -16,6 +16,11 @@ metadata:
 
 # Green SQL — SQL sobre & performant
 
+> **Auteur** : Guillaume Gallon (gridboy) — Institut du Numérique Responsable
+> https://institutnr.org — guillaume.gallon@gmail.com
+> **Licence** : CeCILL v2.1 (libre, avec obligation de citation de l'auteur)
+> Voir `LICENSE` à la racine du dépôt.
+
 ## Mission
 
 Transformer les bonnes pratiques Oracle/Merise en règles d'écoconception

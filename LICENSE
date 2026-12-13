@@ -1,0 +1,119 @@
+LICENCE PUBLIQUE CEA CNRS INRIA relative aux logiciels libres
+(« CeCILL » version 2.1)
+
+Janvier 2019
+
+CEA (Commissariat à l'énergie atomique et aux énergies alternatives)
+CNRS (Centre national de la recherche scientifique)
+Inria (Institut national de recherche en informatique et en automatique)
+
+Le logiciel « green-sql » (le « Logiciel ») développé par :
+
+    Guillaume Gallon (gridboy)
+    Institut du Numérique Responsable
+    https://institutnr.org
+    guillaume.gallon@gmail.com
+
+est régi par les dispositions de la présente licence.
+
+ATTENTION: Le Logiciel est protégé par le droit d'auteur. Toute utilisation
+du Logiciel non conforme aux termes de cette licence est strictement interdite.
+
+Article 1 — Définitions
+
+« Contrat » : désigne la présente licence.
+
+« Logiciel » : désigne le logiciel objet du Contrat, ainsi que ses
+Modifications et/ou Contributions.
+
+« Titulaire » : désigne la personne physique ou morale détenant les droits
+d'auteur patrimoniaux sur le Logiciel original.
+
+Article 2 — Objet
+
+Le Contrat a pour objet de fixer les conditions dans lesquelles le Titulaire
+met le Logiciel à disposition des Licenciés, en l'occurrence en libre
+réutilisation, et de définir les droits et obligations des parties.
+
+Article 3 — Acceptation
+
+L'exercice de l'un quelconque des droits accordés par le Contrat vaut
+acceptation de celui-ci par le Licencié.
+
+Article 4 — Droits accordés
+
+Le Titulaire concède au Licencié, pour la durée du Contrat et dans le monde
+entier, un droit non exclusif, cessible et sous-licenciable d'utilisation du
+Logiciel, dans les conditions suivantes.
+
+4.1 Droit de reproduction
+
+Le Licencié est autorisé à reproduire le Logiciel, en tout ou partie, sur
+tout support, par tout procédé, afin de l'étudier, de l'utiliser, de le
+modifier.
+
+4.2 Droit de modification
+
+Le Licencié est autorisé à apporter au Logiciel toute Modification de son
+choix, sous réserve de faire mention des droits du Titulaire conformément à
+l'article 5.3.
+
+4.3 Droit d'utilisation
+
+Le Licencié est autorisé à utiliser le Logiciel, modifié ou non, dans tout
+contexte, notamment à des fins de recherche, d'enseignement, de production
+ou de diffusion commerciale.
+
+4.4 Droit de distribution
+
+Le Licencié est autorisé à distribuer des copies du Logiciel, modifié ou non,
+à des tiers, sous réserve de respecter les obligations de l'article 5.
+
+Article 5 — Obligations du Licencié
+
+5.1 Le Licencié s'engage à ne pas supprimer les mentions de droits d'auteur
+figurant sur le Logiciel.
+
+5.2 Toute distribution du Logiciel, modifié ou non, doit être accompagnée
+d'une copie du texte de la présente licence.
+
+5.3 En cas de Modification du Logiciel, le Licencié doit faire figurer, de
+manière lisible et durable, sur chaque copie distribuée, la mention suivante :
+
+    « Ce logiciel est une modification du logiciel green-sql
+      Copyright (c) 2026 Guillaume Gallon (gridboy) — Institut du Numérique
+      Responsable, diffusé sous licence CeCILL v2.1 »
+
+5.4 Le Licencié ne peut pas octroyer de sous-licence sur le Logiciel original
+sans l'accord écrit du Titulaire.
+
+Article 6 — Propriété intellectuelle
+
+Le Titulaire reste propriétaire des droits patrimoniaux sur le Logiciel
+original. Les Modifications appartiennent à leur auteur respectif, dans le
+cadre de la présente licence.
+
+Article 7 — Garantie et responsabilité
+
+7.1 Le Logiciel est fourni « en l'état », sans garantie d'aucune sorte,
+expresse ou implicite, y compris quant à la qualité, la performance, la
+sécurité ou l'adéquation à un usage particulier.
+
+7.2 En aucun cas le Titulaire ne pourra être tenu responsable des dommages
+directs ou indirects résultant de l'utilisation ou de l'impossibilité
+d'utiliser le Logiciel.
+
+Article 8 — Résiliation
+
+Le Contrat est résilié de plein droit en cas de manquement du Licencié à
+l'une quelconque de ses obligations. La résiliation n'affecte pas les droits
+acquis antérieurement.
+
+Article 9 — Droit applicable et juridiction
+
+Le Contrat est soumis au droit français. Tout litige relève des tribunaux
+français compétents.
+
+---
+
+Texte intégral de référence : http://www.cecill.info/licences/Licence_CeCILL_V2.1.fr.txt
