@@ -25,6 +25,8 @@ metadata:
 > **Licence** : CeCILL v2.1 (libre, avec obligation de citation de l'auteur)
 > Voir `LICENSE` à la racine du dépôt.
 
+🇬🇧 **English version**: `en/SKILL.md` and `en/` folders (full translation).
+
 ## Mission
 
 Transformer les bonnes pratiques Oracle/Merise en règles d'écoconception

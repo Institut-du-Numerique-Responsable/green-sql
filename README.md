@@ -6,6 +6,8 @@ Distribué sous licence CeCILL v2.1 (voir LICENSE). Citation de l'auteur requise
 
 # green-sql 🌱
 
+🇬🇧 [English version](README.en.md)
+
 > **Du SQL sobre.** Moins de CPU, moins d'I/O disque, moins de mémoire, moins de stockage — donc moins d'énergie consommée.
 
 Un **skill** (Vibe, Claude Code, et tout agent compatible Agent Skills) qui transforme
