@@ -1,17 +1,21 @@
 ---
 name: green-sql
 description: >
-  Auditer, corriger et optimiser le code SQL, PL/SQL et la conception SGBD pour
-  réduire leur empreinte environnementale (sobriété numérique). Charger ce
-  skill quand l'utilisateur demande d'optimiser des requêtes SQL, de concevoir
-  ou reviewer un schéma de base de données, d'améliorer les performances d'un
-  SGBD, ou d'appliquer des pratiques d'écoconception sur la couche données.
-  Sources : cours Oracle 9i (SQL, Advanced SQL, PL/SQL, DBA Fundamentals,
-  Performance Tuning) et Merise.
+  Load this skill to audit, fix and optimize SQL queries, PL/SQL code and
+  database schemas for lower environmental impact (sobriety / green IT).
+  Use it when the user asks to optimize SQL performance, review a database
+  schema, reduce the resource footprint of a SGBD, apply eco-design rules to
+  the data layer, or mentions green/sobriety concerns about SQL/PL/SQL/DB
+  code. 128 sourced rules with quantified gains, from Oracle 9i courses and
+  Merise. Auteur : Guillaume Gallon (gridboy), licence CeCILL v2.1.
 user-invocable: true
+license: CeCILL-2.1
+compatibility: Agent Skills standard (Vibe, Claude Code, Codex, OpenCode, Cursor)
 metadata:
   display-name: "Green SQL — SQL sobre & performant"
   short-description: "Des requêtes et des schémas qui consomment moins de ressources"
+  author: "Guillaume Gallon (gridboy) — Institut du Numérique Responsable"
+  author-url: "https://institutnr.org"
 ---
 
 # Green SQL — SQL sobre & performant
@@ -86,3 +90,10 @@ réponse : **Problème → Correction → GAIN**.
 - **Pas de redondance** : une donnée stockée une fois.
 - **Limiter les écritures** : chaque DML = redo/undo = I/O disque.
 - **Toujours chiffrer le GAIN** (÷10, ÷100, ×1000 moins d'I/O).
+
+## Hors scope (ne pas charger ce skill pour)
+
+- du SQL purement fonctionnel sans enjeu de performance/sobriété
+- de la modélisation métier (UML, MCD hors Merise)
+- de l'infrastructure hors SGBD (réseau, hébergement, conteneurs)
+- des questions de licence/auteur du skill lui-même
