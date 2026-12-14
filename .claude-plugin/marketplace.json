@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "green-sql",
-      "source": "./",
+      "source": "./plugins/green-sql",
       "description": "SQL eco-design skill: audit and optimize queries, PL/SQL and schemas for a lower resource footprint, findings ranked by real impact.",
       "version": "2.0.0",
       "category": "development"

@@ -1,0 +1,147 @@
+---
+name: green-sql
+description: >
+  Audit, fix and optimize SQL queries, PL/SQL code, database schemas and
+  embedded SQL for a lower resource footprint (CPU, I/O, memory, storage).
+  Use when the user asks to optimize a slow query, review a schema or
+  indexes, read an execution plan (EXPLAIN, PLAN_TABLE), fix N+1 queries,
+  pagination, row-by-row loops, commits or data retention, or applies
+  eco-design / green IT / sobriété rules to the data layer. Covers Oracle
+  (SQL, PL/SQL, administration), PostgreSQL, MySQL/MariaDB, SQLite, and
+  Db2 for z/OS with COBOL/CICS/IMS. Recommendations are conditional on the
+  engine and version; gains are classified measured, estimated or unmeasured.
+  Also triggers on French requests: requête lente, optimiser une requête,
+  plan d'exécution, index, écoconception, sobriété numérique.
+license: CeCILL-2.1
+compatibility: Agent Skills standard (Mistral Vibe, Claude Code, Claude app and API, Codex, OpenCode, Cursor)
+metadata:
+  display-name: "Green SQL — SQL sobre & performant"
+  short-description: "Des requêtes et des schémas qui consomment moins de ressources"
+  author: "Guillaume Gallon (gridboy)"
+---
+
+# Green SQL — SQL sobre & performant
+
+> **Auteur** : Guillaume Gallon (gridboy) — guillaume.gallon@gmail.com
+> **Licence** : CeCILL v2.1 (libre, avec obligation de citation de l'auteur)
+> Voir `LICENSE` dans ce dossier.
+
+🇬🇧 **English version**: `en/SKILL.md` and the `en/` tree (full translation).
+Répondre dans la langue de l'utilisateur ; les règles EN et FR sont identiques.
+
+## Mission
+
+Auditer et corriger des requêtes SQL, du PL/SQL, du SQL embarqué et des
+schémas pour réduire les ressources consommées (CPU, I/O, mémoire, réseau,
+stockage), **sans changer le résultat métier**. Chaque recommandation dépend du
+SGBD et de sa version. Chaque gain est classé **mesuré**, **estimé avec
+hypothèses** ou **non mesuré** ; aucun chiffre inventé.
+
+Moins de ressources est un indicateur intermédiaire : ne jamais convertir des
+octets, des millisecondes ou des MIPS en kWh/CO₂ sans modèle explicite.
+
+## 1. Quoi lire (charger seulement les fichiers utiles)
+
+| Situation | Fichiers à lire |
+|---|---|
+| Requête lente ou revue de requêtes, tout moteur | `01-essentiel/regles-essentielles.md`, `02-requetes/regles-generiques.md`, `02-requetes/regles-sql.md` |
+| … sur PostgreSQL, MySQL/MariaDB, SQLite | + `07-open/regles-open.md` |
+| … sur Oracle | + `05-sgbd-oracle/regles-optimisation-oracle.md` |
+| Code applicatif ou ORM qui interroge la base | `02-requetes/regles-generiques.md` (N+1, lots, pagination, pool, cache) |
+| Agrégats, fonctions analytiques, hiérarchies | `02-requetes/regles-sql-avance.md`, `06-avance/pratiques-avancees.md` |
+| Schéma, DDL, index | `03-conception/regles-schema.md`, `03-conception/regles-index.md`, `03-conception/regles-complexes.md` |
+| PL/SQL | `04-plsql/regles-plsql.md`, `04-plsql/regles-plsql-avance.md` |
+| Administration Oracle (tablespaces, statistiques, NOLOGGING, partitionnement) | `05-sgbd-oracle/regles-sgbd.md`, `06-avance/pratiques-avancees.md` |
+| Db2 for z/OS, COBOL, CICS, IMS | `08-mainframe/*` uniquement (jamais 04–06) |
+| SQL Server | règles génériques seulement ; signaler l'absence de règles dédiées |
+| Expliquer les enjeux, prioriser une dette technique | `references/pourquoi-ecoconcevoir-les-donnees.md` |
+| Audit complet | les fichiers ci-dessus, puis `01-essentiel/checklist-audit.md` pour vérifier la couverture |
+
+Les règles marquées `[Oracle]`, les dossiers 04–06 et les règles `OR-`, `SGBD-`,
+`PL-`, `PLSQL-` ne valent que pour Oracle. Ne transposer aucune recommandation
+d'un moteur à l'autre (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`, RUNSTATS…).
+
+## 2. Procédure d'audit
+
+1. **Contexte** : SGBD et version, OLTP ou analytique, résultat métier à
+   préserver, fréquence d'exécution et volumes. Demander seulement ce qui
+   bloque ; sinon poursuivre avec des hypothèses annoncées.
+2. **Repérer** les problèmes avec les fichiers de la section 1.
+3. **Classer l'impact** de chaque problème (section 3) et trier.
+4. **Corriger** : code sémantiquement équivalent (lignes, multiplicité, NULL,
+   types, bornes temporelles, ordre, atomicité).
+5. **Vérifier** : protocole de mesure avant/après, et preuve sémantique.
+6. **Rendre** le rapport au format de la section 4.
+
+Si le code ne présente aucun problème notable, le dire. Ne pas fabriquer de
+constat pour remplir la checklist.
+
+## 3. Prioriser par impact réel
+
+**Impact = fréquence d'exécution × volume touché × coût évitable par exécution.**
+Un petit gain sur une requête exécutée un million de fois par jour pèse plus
+qu'un grand gain sur un traitement mensuel. Fréquence inconnue : l'estimer
+depuis le code (boucle, endpoint, batch) ou la demander, et l'écrire.
+
+| Niveau | Critère | Exemples typiques |
+|---|---|---|
+| **Haut** | travail répété par ligne ou par appel sur un chemin fréquent ; lecture massive inutile sur un chemin fréquent | N+1, boucle ligne à ligne, COMMIT par ligne, prédicat non sargable sur grosse table, OFFSET profond, `SELECT *` ramenant des LOB |
+| **Moyen** | coût récurrent sur un traitement moins fréquent ; stockage qui croît sans limite | index redondant sur table très écrite, `UNION` inutile sur gros volume, absence de rétention, tri externe en batch |
+| **Bas** | gain ponctuel, réglage physique ou administratif sans mesure du problème | PCTFREE, ASSM, INITRANS, types surdimensionnés, tablespaces |
+
+Ordre de traitement : Haut d'abord. Un réglage **Bas** ne passe en tête que si
+une mesure montre le problème (chaînage observé, contention ITL…).
+
+## 4. Format du rapport
+
+Pour chaque constat, trié par impact :
+
+```markdown
+### [Haut] orders_api.py:42 — requête N+1 sur customer
+- **Problème** : une requête `customer` par commande ouverte (~500 commandes par appel, ~20 000 appels/jour).
+- **SGBD / préconditions** : PostgreSQL 16 ; `customer.id` clé primaire ; `orders.customer_id` NOT NULL.
+- **Règle** : GEN-1 — Supprimer les requêtes N+1.
+- **Correction** :
+  SELECT o.id, c.name FROM orders o JOIN customer c ON c.id = o.customer_id WHERE o.status = 'open';
+- **Vérification sémantique** : jointure sur clé unique et FK NOT NULL : mêmes lignes. Sinon LEFT JOIN.
+- **Gain** : ~10 M requêtes/jour évitées — estimé avec hypothèses (volumes déclarés) ; mesurer avec pg_stat_statements.
+- **Compromis / risques** : aucun index ajouté ; vérifier le plan de la jointure.
+```
+
+Terminer par : tableau récapitulatif (constat, impact, règle, statut de preuve),
+hypothèses retenues, protocole de mesure, et ce qui n'a pas été vérifié.
+
+## 5. Garde-fous (non négociables)
+
+- **Un audit est une lecture et une proposition.** Aucun DML, DDL, changement
+  de journalisation, suppression d'index, REBIND ou collecte coûteuse sur une
+  production. Jamais de TRUNCATE, DROP, NOLOGGING ou benchmark mutateur pendant
+  un audit.
+- `EXPLAIN ANALYZE` (PostgreSQL, MySQL) exécute la requête : environnement de
+  test autorisé uniquement ; pour un DML, `BEGIN; … ROLLBACK;`.
+- Ne jamais prétendre avoir exécuté un plan ou mesuré un gain sans l'avoir
+  fait. Sans accès à une base, fournir le protocole et annoncer cette limite.
+- Un coût estimé de l'optimiseur n'est pas une mesure. Distinguer latence, CPU,
+  lectures logiques/physiques, écritures, réseau, mémoire, stockage.
+- Préserver les instantanés métier volontaires (prix facturé, nom à date) :
+  ce n'est pas de la redondance accidentelle.
+
+## 6. Format des règles
+
+```
+### PRÉFIXE-N — Titre court
+**Problème** → **Règle** (préconditions) → **Exemple** ❌/✅ → **GAIN** + statut de preuve → **Source**
+```
+
+Préfixes : GEN (générique), SQL, SA (SQL avancé), IDX, SCH, RC (conception),
+PLSQL, PL-A (PL/SQL), SGBD, OR, PA (Oracle), OPEN (open source), MF, DB2,
+COBOL (mainframe). Citer l'identifiant de la règle de référence dans chaque
+constat. Chaque règle n'existe qu'à un seul endroit : les numéros 1 à 25 de
+`01-essentiel/regles-essentielles.md` forment un index classé par impact qui
+renvoie à ces identifiants.
+
+## Hors scope
+
+- SQL purement fonctionnel sans enjeu de ressources
+- modélisation métier hors Merise (UML…)
+- infrastructure hors SGBD (réseau, hébergement, conteneurs)

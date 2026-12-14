@@ -41,12 +41,14 @@ en_ids="$(grep -rhoE '^(### (Rule )?[A-Z]+-[0-9]+|### SA-[0-9]+|### PL-A?[0-9]+)
 if [ "$fr_ids" = "$en_ids" ]; then ok "FR/EN rule ID parity ($(echo "$fr_ids" | wc -l | tr -d ' ') IDs)"; else
   bad "FR/EN rule ID mismatch"; diff <(echo "$fr_ids") <(echo "$en_ids"); fi
 
-# 5. Mirror identical to source
-if diff -r "$PKG" "$ROOT/.vibe/skills/green-sql" >/dev/null 2>&1; then
-  ok ".vibe mirror identical to skills/green-sql"
-else
-  bad ".vibe mirror differs from skills/green-sql (run: rm -rf .vibe/skills/green-sql && cp -r skills/green-sql .vibe/skills/green-sql)"
-fi
+# 5. Mirrors identical to source (Vibe and Claude plugin)
+for MIR in "$ROOT/.vibe/skills/green-sql" "$ROOT/plugins/green-sql/skills/green-sql"; do
+  if diff -r "$PKG" "$MIR" >/dev/null 2>&1; then
+    ok "mirror identical: ${MIR#$ROOT/}"
+  else
+    bad "mirror differs: ${MIR#$ROOT/} (run: bash scripts/sync-mirrors.sh)"
+  fi
+done
 
 # 6. No invented-gain slogans left in rule files
 if grep -rniE 'toujours chiffrer|un octet non lu|10× à 1000×|128 règles|41 points' "$PKG" --include='*.md'; then

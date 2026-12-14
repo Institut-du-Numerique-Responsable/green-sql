@@ -8,12 +8,19 @@ The single editorial source of the skill package is:
 skills/green-sql/
 ```
 
-The tree `.vibe/skills/green-sql/` is a **generated mirror** kept identical to
-`skills/green-sql/` (verified by `scripts/validate-structure.sh`). Edit only
-`skills/green-sql/`; regenerate the mirror with:
+Two trees are **generated mirrors** kept identical to `skills/green-sql/`
+(verified by `scripts/validate-structure.sh`):
+
+- `.vibe/skills/green-sql/` for Mistral Vibe;
+- `plugins/green-sql/skills/green-sql/` inside the Claude plugin. The Claude
+  plugin directory accepts only Markdown, JSON, YAML and images from
+  unverified publishers, so the plugin lives in its own folder, away from the
+  scripts, the site and the CI of the repository.
+
+Edit only `skills/green-sql/`, then regenerate both mirrors:
 
 ```bash
-rm -rf .vibe/skills/green-sql && cp -r skills/green-sql .vibe/skills/green-sql
+bash scripts/sync-mirrors.sh
 ```
 
 ## Package layout
@@ -94,7 +101,7 @@ package.
 | Mistral Vibe | `~/.vibe/skills/green-sql` | `/green-sql` |
 | Codex (OpenAI) | `~/.agents/skills/green-sql` | `$green-sql` |
 | Claude Code | `~/.claude/skills/green-sql` | `/green-sql` |
-| Claude Code (plugin) | `/plugin install green-sql --marketplace gridboy/green-sql` (manifests in `.claude-plugin/`) | `/green-sql` |
+| Claude Code (plugin) | `/plugin install green-sql --marketplace gridboy/green-sql` (marketplace in `.claude-plugin/`, plugin in `plugins/green-sql/`) | `/green-sql` |
 | Claude app (claude.ai, Desktop) | upload `dist/green-sql.zip` in Settings > Capabilities > Skills | automatic, from the description |
 | Claude API | upload `dist/green-sql.zip` to `/v1/skills` | `container.skills` in the request |
 

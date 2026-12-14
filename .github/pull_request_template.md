@@ -7,4 +7,4 @@
 - [ ] `bash scripts/validate-structure.sh` passe
 - [ ] Chaque règle modifiée existe en FR et en EN avec le même identifiant
 - [ ] Chaque nouvelle source a son URL et sa date de consultation dans `docs/sources.md`
-- [ ] Le miroir `.vibe/skills/green-sql` est resynchronisé
+- [ ] Les miroirs sont resynchronisés (`bash scripts/sync-mirrors.sh`)
