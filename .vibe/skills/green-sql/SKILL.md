@@ -64,8 +64,10 @@ green-sql/
 │   └── pratiques-avancees.md         ← GROUPING SETS, ASSM, Resource Manager, Shared Server, GTT, sargabilité
 ├── 07-open/                          ← SGBD OPEN SOURCE (PostgreSQL, MySQL/MariaDB, SQLite)
 │   └── regles-open.md                ← EXPLAIN ANALYZE, index partiels/couvrants, ANALYZE TABLE, pagination
-└── 08-mainframe/                     ← MAINFRAME (DB2 for z/OS)
-    └── regles-mainframe-db2.md       ← RUNSTATS, PLAN_TABLE, BIND/variables hôtes, FETCH FIRST, coût en MIPS
+└── 08-mainframe/                     ← MAINFRAME (Db2 for z/OS, COBOL/CICS/IMS)
+    ├── regles-mainframe-db2.md       ← RUNSTATS, PLAN_TABLE, BIND/variables hôtes, FETCH FIRST, coût en MIPS
+    ├── regles-db2-zos.md             ← DB2-01..10 : APPLCOMPAT, prédicats/plan, bornes temporelles, pagination par clé, index, CTE/DGTT, isolation, packages, SQL dynamique
+    └── regles-cobol-cics.md          ← COBOL-01..09 : rowsets bornés, SQLCA/SQLERRD(3), indicateurs NULL, curseurs, syncpoint CICS, reprise batch, deadlocks, utilitaires LOAD/REORG, métriques GETPAGE/MIPS
 ```
 
 ## Format des règles (identique dans tous les fichiers)
@@ -93,8 +95,9 @@ Vérification sémantique → Gain et statut de preuve → Compromis/risques**.
 2. **Lire `01-essentiel/regles-essentielles.md`** pour le top des règles.
 3. **Approfondir** dans le dossier concerné (02 à 08) selon le domaine du code :
    02–06 = Oracle, 07 = SGBD open source (PostgreSQL, MySQL/MariaDB, SQLite),
-   08 = mainframe (DB2 for z/OS). Ne transposer aucune recommandation d'un moteur
-   vers un autre (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`, RUNSTATS...). Ne pas
+   08 = mainframe (Db2 for z/OS, SQL embarqué COBOL, CICS/IMS) — **charger le dossier 08
+   uniquement si Db2/z/OS/COBOL/CICS est concerné**. Ne transposer aucune recommandation
+   d'un moteur à l'autre (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`, RUNSTATS...). Ne pas
    transposer Oracle vers PostgreSQL/MySQL/SQL Server ni l'inverse.
 4. **Vérifier** avec `01-essentiel/checklist-audit.md`.
 5. Pour chaque problème trouvé :

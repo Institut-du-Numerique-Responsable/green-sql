@@ -60,13 +60,19 @@ justifier ou corriger, et classer chaque gain (mesuré / estimé / non mesuré).
 - [ ] Frontière de commit selon le contrat métier (pas de nombre fixe)
 - [ ] SQLite utilisé uniquement pour illustrer une propriété relationnelle, jamais pour valider un plan Oracle/PL/SQL
 
-## Mainframe (DB2 for z/OS)
+## Mainframe (DB2 for z/OS, COBOL/CICS/IMS)
 - [ ] `RUNSTATS` ciblé (HISTOGRAM si distribution skewed), collecte raisonnée
 - [ ] Plan lu via EXPLAIN / PLAN_TABLE ; plan estimé distingué des mesures réelles
 - [ ] Variables hôtes (bind) avec types cohérents pour partager le plan
-- [ ] Pagination explicite (`FETCH FIRST n ROWS ONLY`) avec ordre stable
+- [ ] Pagination par clé (keyset) préférée à l'OFFSET profond ; ordre stable documenté
+- [ ] `FETCH FIRST n` (limite) vs `OPTIMIZE FOR n` (objectif) distingués
+- [ ] Niveau d'isolation choisi selon la cohérence requise (jamais `WITH UR` par défaut)
+- [ ] Compatibilité vérifiée via APPLCOMPAT / niveau de fonctions, pas le seul n° de version
 - [ ] Curseur `WITH HOLD` choisi selon le contrat ; impact sur les verrous documenté
-- [ ] Coût mesuré aussi en MIPS (CPU facturable), pas seulement en temps de réponse
+- [ ] COBOL : rowsets bornés, dernier rowset partiel traité via SQLERRD(3)/SQLCA, indicateurs NULL testés
+- [ ] CICS/IMS : syncpoint du gestionnaire de transaction (pas `EXEC SQL COMMIT` systématique)
+- [ ] Reprise batch idempotente (checkpoint cohérent, pas de lot marqué fait avant durabilité)
+- [ ] Coût aussi mesuré en MIPS et GETPAGE (pas seulement en temps de réponse ; GETPAGE ≠ lecture disque)
 
 ## Pratiques avancées
 - [ ] `GROUPING SETS` ciblé plutôt que `CUBE` quand tous les groupements ne servent pas

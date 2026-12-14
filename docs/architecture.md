@@ -43,7 +43,7 @@ skills/green-sql/
 |---|---|---|
 | Oracle (historical documentary baseline) | `02`–`06` | PL/SQL, ASSM, tablespaces, `DBMS_STATS`, `CONNECT BY` |
 | Open source | `07-open/` | PostgreSQL, MySQL/MariaDB, SQLite |
-| Mainframe | `08-mainframe/` | DB2 for z/OS |
+| Mainframe | `08-mainframe/` | Db2 for z/OS + embedded COBOL SQL, CICS/IMS. Three files: `regles-mainframe-db2.md` (MF-1..7), `regles-db2-zos.md` (DB2-01..10), `regles-cobol-cics.md` (COBOL-01..09). Load only when Db2/z/OS/COBOL/CICS is involved |
 
 ## Languages and entry point
 

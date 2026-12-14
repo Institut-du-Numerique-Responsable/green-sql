@@ -27,7 +27,9 @@ assumed present on a user machine.
 - PostgreSQL, partial indexes: https://www.postgresql.org/docs/current/indexes-partial.html
 - PostgreSQL, VACUUM: https://www.postgresql.org/docs/current/sql-vacuum.html
 - MySQL/MariaDB, ANALYZE TABLE: https://dev.mysql.com/doc/refman/8.0/en/analyze-table.html
-- IBM DB2 for z/OS documentation (RUNSTATS, EXPLAIN/PLAN_TABLE, BIND, DECLARE CURSOR, FETCH FIRST, monitoring/accounting): https://www.ibm.com/docs/en/db2-for-zos
+- IBM DB2 for z/OS documentation (RUNSTATS, EXPLAIN/PLAN_TABLE, BIND, DECLARE CURSOR, FETCH FIRST, monitoring/accounting, APPLCOMPAT, isolation): https://www.ibm.com/docs/en/db2-for-zos
+- IBM CICS TS documentation (commit processing, Db2 accounting records, deadlocks): https://www.ibm.com/docs/en/cics-ts
+- La Communauté du COBOL — parcours SQL (appui pédagogique, paraphrasé et cité, non recopié) : https://www.lacommunauteducobol.com/apprendre/sql
 - Agent Skills specification: https://agentskills.io/specification
 - Codex skills: https://developers.openai.com/codex/skills
 - Mistral Vibe skills: https://docs.mistral.ai/vibe/code/cli/skills

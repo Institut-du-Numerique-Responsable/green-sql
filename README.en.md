@@ -43,7 +43,7 @@ The skill covers three DBMS families, **without transposing one engine's rules t
 |---|---|---|
 | Oracle (historical documentary baseline) | `02`–`06` | PL/SQL, ASSM, tablespaces, `DBMS_STATS`, `CONNECT BY` |
 | Open source | `07-open/` | PostgreSQL (`EXPLAIN ANALYZE`, partial indexes), MySQL/MariaDB (`ANALYZE TABLE`), SQLite (relational properties only) |
-| Mainframe | `08-mainframe/` | DB2 for z/OS (`RUNSTATS`, `PLAN_TABLE`, BIND/host variables, `FETCH FIRST`, MIPS cost) |
+| Mainframe | `08-mainframe/` | Db2 for z/OS (`RUNSTATS`, `PLAN_TABLE`, BIND/host variables, `FETCH FIRST`, APPLCOMPAT, keyset pagination, isolation, packages) + embedded COBOL SQL / CICS / IMS (bounded rowsets, SQLCA, NULL indicators, CICS syncpoint, batch restart, GETPAGE/MIPS metrics) |
 
 The skill provides **instructions**: it embeds no SQL engine and no automatic connection
 to production. Less resource usage is an intermediate indicator, not a direct measure

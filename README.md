@@ -47,7 +47,7 @@ Le skill couvre trois familles de SGBD, **sans transposition d'un moteur à l'au
 |---|---|---|
 | Oracle (socle documentaire historique) | `02`–`06` | PL/SQL, ASSM, tablespaces, `DBMS_STATS`, `CONNECT BY` |
 | Open source | `07-open/` | PostgreSQL (`EXPLAIN ANALYZE`, index partiels), MySQL/MariaDB (`ANALYZE TABLE`), SQLite (propriétés relationnelles uniquement) |
-| Mainframe | `08-mainframe/` | DB2 for z/OS (`RUNSTATS`, `PLAN_TABLE`, BIND/variables hôtes, `FETCH FIRST`, coût en MIPS) |
+| Mainframe | `08-mainframe/` | Db2 for z/OS (`RUNSTATS`, `PLAN_TABLE`, BIND/variables hôtes, `FETCH FIRST`, APPLCOMPAT, pagination par clé, isolation, packages) + SQL embarqué COBOL/CICS/IMS (rowsets bornés, SQLCA, indicateurs NULL, syncpoint CICS, reprise batch, métriques GETPAGE/MIPS) |
 
 Le skill fournit des **instructions** : il n'embarque aucun moteur SQL ni connexion
 automatique à une production. Moins de ressources mobilisées est un indicateur

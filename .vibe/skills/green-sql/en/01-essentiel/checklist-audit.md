@@ -60,13 +60,19 @@ mean excessive consumption: justify or fix, and classify each gain
 - [ ] Commit boundary per business contract (no fixed count)
 - [ ] SQLite used only to illustrate a relational property, never to validate an Oracle plan or PL/SQL
 
-## Mainframe (DB2 for z/OS)
+## Mainframe (DB2 for z/OS, COBOL/CICS/IMS)
 - [ ] Targeted `RUNSTATS` (HISTOGRAM if skewed distribution), reasoned collection
 - [ ] Plan read via EXPLAIN / PLAN_TABLE; estimated plan distinguished from real measurements
 - [ ] Host variables (binds) with consistent types to share the plan
-- [ ] Explicit pagination (`FETCH FIRST n ROWS ONLY`) with stable ordering
+- [ ] Keyset pagination preferred over deep OFFSET; stable ordering documented
+- [ ] `FETCH FIRST n` (limit) vs `OPTIMIZE FOR n` (objective) distinguished
+- [ ] Isolation level chosen per required consistency (never `WITH UR` by default)
+- [ ] Compatibility verified via APPLCOMPAT / function level, not the version number alone
 - [ ] `WITH HOLD` cursor chosen per contract; locking impact documented
-- [ ] Cost also measured in MIPS (billable CPU), not just response time
+- [ ] COBOL: bounded rowsets, last partial rowset handled via SQLERRD(3)/SQLCA, NULL indicators tested
+- [ ] CICS/IMS: transaction manager syncpoint (not systematic `EXEC SQL COMMIT`)
+- [ ] Idempotent batch restart (consistent checkpoint, batch not marked done before durability)
+- [ ] Cost also measured in MIPS and GETPAGE (not just response time; GETPAGE ≠ disk read)
 
 ## Advanced practices
 - [ ] Targeted `GROUPING SETS` rather than `CUBE` when not all grouping sets are useful
