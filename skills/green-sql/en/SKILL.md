@@ -1,51 +1,118 @@
 # Green SQL — English guide (not a skill entry point)
 
-> This file is a **plain English guide**, intentionally *not* named `SKILL.md`
-> content: the single discoverable entry point of the package is `../SKILL.md`
-> (the French one), per the Agent Skills standard (one `SKILL.md` per package,
-> `name` matching the folder). The agent answers in the user's language.
+> This file is a **plain English guide**: it has no frontmatter, so hosts do
+> not discover it as a skill. The single entry point of the package is
+> `../SKILL.md` (French), per the Agent Skills standard. Rules in `en/` and in
+> the French tree are identical. Answer in the user's language.
 >
 > **Author**: Guillaume Gallon (gridboy) — guillaume.gallon@gmail.com
-> **License**: CeCILL v2.1. See `LICENSE` at the repository root.
-> 🇫🇷 French version: `../SKILL.md` and sibling folders.
+> **License**: CeCILL v2.1. See `LICENSE` in the package folder (`../LICENSE`).
 
 ## Mission
 
-Help AI agents audit SQL queries, PL/SQL code and database schemas to reduce the
-resources they use. The corpus comes from Oracle and Merise courses; its
-recommendations are **conditional** and must be adapted to the DBMS and its
-version. The skill **preserves business results** and distinguishes **measured**
-gains from gains **to be verified**.
+Audit and fix SQL queries, PL/SQL, embedded SQL and schemas to reduce the
+resources they consume (CPU, I/O, memory, network, storage), **without changing
+the business result**. Every recommendation depends on the DBMS and its version.
+Every gain is classified **measured**, **estimated with assumptions** or
+**unmeasured**; no invented figure.
 
-Reduced resource usage is an intermediate indicator, not a direct measure of
-energy saved: never convert bytes or milliseconds into kWh/CO₂ without an
-explicit model and assumptions.
+Reduced resource use is an intermediate indicator: never convert bytes,
+milliseconds or MIPS into kWh/CO₂ without an explicit model.
 
-## Audit procedure (English rules live in this `en/` tree)
+## 1. What to read (load only the useful files; paths relative to `en/`)
 
-1. **Identify** the DBMS, its version, the context (OLTP/analytics), the business
-   result to preserve and the available information. Ask only for what blocks;
-   continue static analysis with stated assumptions.
-2. Read `01-essentiel/regles-essentielles.md` (top rules), then the relevant
-   folder (02–08): 02–06 = Oracle, 07 = open-source DBMS (PostgreSQL,
-   MySQL/MariaDB, SQLite), 08 = mainframe (Db2 for z/OS, embedded COBOL SQL,
-   CICS/IMS) — **load folder 08 only when Db2/z/OS/COBOL/CICS is involved**.
-   Never transpose a recommendation from one engine to another (PL/SQL, ASSM,
-   `DBMS_STATS`, `CONNECT BY`, RUNSTATS...). Do not transpose Oracle to
-   PostgreSQL/MySQL/SQL Server, nor the reverse.
-3. Verify with `01-essentiel/checklist-audit.md`.
-4. For each issue: **Location → Problem → Preconditions/DBMS → Rule → Fix →
-   Semantic check → Gain and proof status → Trade-offs/risks**.
-5. **An audit is a read and a proposal.** It authorizes no DML, DDL, logging change,
-   index drop or costly collection on production. Never execute TRUNCATE, DROP,
-   NOLOGGING or a mutating benchmark during an audit. Never claim a plan was
-   executed or a gain measured without having done it. Without database access,
-   provide a verification protocol and state that limit.
+| Situation | Files to read |
+|---|---|
+| Slow query or query review, any engine | `01-essentiel/regles-essentielles.md`, `02-requetes/regles-generiques.md`, `02-requetes/regles-sql.md` |
+| … on PostgreSQL, MySQL/MariaDB, SQLite | + `07-open/regles-open.md` |
+| … on Oracle | + `05-sgbd-oracle/regles-optimisation-oracle.md` |
+| Application or ORM code querying the database | `02-requetes/regles-generiques.md` (N+1, batches, pagination, pool, cache) |
+| Aggregates, analytic functions, hierarchies | `02-requetes/regles-sql-avance.md`, `06-avance/pratiques-avancees.md` |
+| Schema, DDL, indexes | `03-conception/regles-schema.md`, `03-conception/regles-index.md`, `03-conception/regles-complexes.md` |
+| PL/SQL | `04-plsql/regles-plsql.md`, `04-plsql/regles-plsql-avance.md` |
+| Oracle administration (tablespaces, statistics, NOLOGGING, partitioning) | `05-sgbd-oracle/regles-sgbd.md`, `06-avance/pratiques-avancees.md` |
+| Db2 for z/OS, COBOL, CICS, IMS | `08-mainframe/*` only (never 04–06) |
+| SQL Server | generic rules only; state that no dedicated rules exist |
+| Explain the stakes, prioritize technical debt | `references/why-data-eco-design.md` |
+| Full audit | the files above, then `01-essentiel/checklist-audit.md` to check coverage |
 
-## Gain classification
+Rules tagged `[Oracle]`, folders 04–06 and rules `OR-`, `SGBD-`, `PL-`, `PLSQL-`
+apply to Oracle only. Never transpose a recommendation from one engine to
+another (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`, RUNSTATS…).
 
-Every gain is classified **measured**, **estimated with assumptions**, or
-**unmeasured**. Without data: "potential gain to be measured", never an invented
-factor. Distinguish latency, CPU, logical/physical reads, writes, network volume,
-peak memory, storage and maintenance time. An optimizer's estimated cost is not an
-execution measurement.
+## 2. Audit procedure
+
+1. **Context**: DBMS and version, OLTP or analytics, business result to
+   preserve, execution frequency and volumes. Ask only for what blocks;
+   otherwise continue with stated assumptions.
+2. **Find** issues with the files from section 1.
+3. **Rate the impact** of each issue (section 3) and sort.
+4. **Fix**: semantically equivalent code (rows, multiplicity, NULL, types,
+   time bounds, order, atomicity).
+5. **Verify**: before/after measurement protocol, and semantic proof.
+6. **Report** in the section 4 format.
+
+If the code shows no notable issue, say so. Do not invent findings to fill
+the checklist.
+
+## 3. Prioritize by real impact
+
+**Impact = execution frequency × volume touched × avoidable cost per execution.**
+A small gain on a query run a million times a day outweighs a large gain on a
+monthly job. Unknown frequency: estimate it from the code (loop, endpoint,
+batch) or ask, and write it down.
+
+| Level | Criterion | Typical examples |
+|---|---|---|
+| **High** | repeated per-row or per-call work on a hot path; massive useless reads on a hot path | N+1, row-by-row loop, COMMIT per row, non-sargable predicate on a large table, deep OFFSET, `SELECT *` returning LOBs |
+| **Medium** | recurring cost on a less frequent job; storage growing without limit | redundant index on a write-heavy table, useless `UNION` on a large volume, no retention, external sort in batch |
+| **Low** | one-off gain, physical or admin tuning without a measured problem | PCTFREE, ASSM, INITRANS, oversized types, tablespaces |
+
+Handle High first. A **Low** tuning moves up only when a measurement shows the
+problem (observed chaining, ITL contention…).
+
+## 4. Report format
+
+For each finding, sorted by impact:
+
+```markdown
+### [High] orders_api.py:42 — N+1 query on customer
+- **Problem**: one `customer` query per open order (~500 orders per call, ~20,000 calls/day).
+- **DBMS / preconditions**: PostgreSQL 16; `customer.id` primary key; `orders.customer_id` NOT NULL.
+- **Rule**: GEN-1 — Remove N+1 queries.
+- **Fix**:
+  SELECT o.id, c.name FROM orders o JOIN customer c ON c.id = o.customer_id WHERE o.status = 'open';
+- **Semantic check**: join on a unique key with a NOT NULL FK: same rows. Otherwise LEFT JOIN.
+- **Gain**: ~10 M queries/day avoided — estimated with assumptions (declared volumes); measure with pg_stat_statements.
+- **Trade-offs / risks**: no index added; check the join plan.
+```
+
+End with: a summary table (finding, impact, rule, proof status), assumptions,
+measurement protocol, and what was not verified.
+
+## 5. Guardrails (non-negotiable)
+
+- **An audit is a read and a proposal.** No DML, DDL, logging change, index
+  drop, REBIND or costly collection on production. Never TRUNCATE, DROP,
+  NOLOGGING or run a mutating benchmark during an audit.
+- `EXPLAIN ANALYZE` (PostgreSQL, MySQL) runs the statement: authorized test
+  environment only; for DML, `BEGIN; … ROLLBACK;`.
+- Never claim a plan was executed or a gain measured without doing it. Without
+  database access, provide the protocol and state that limit.
+- An optimizer cost estimate is not a measurement. Distinguish latency, CPU,
+  logical/physical reads, writes, network, memory, storage.
+- Keep voluntary business snapshots (price charged, name as of a date): they
+  are not accidental redundancy.
+
+## 6. Rule format
+
+```
+### PREFIX-N — Short title
+**Problem** → **Rule** (preconditions) → **Example** ❌/✅ → **GAIN** + proof status → **Source**
+```
+
+Prefixes: GEN (generic), SQL, SA (advanced SQL), IDX, SCH, RC (design),
+PLSQL, PL-A (PL/SQL), SGBD, OR, PA (Oracle), OPEN (open source), MF, DB2,
+COBOL (mainframe). Cite the reference rule ID in each finding. Each rule exists
+in one place only: numbers 1 to 25 in `01-essentiel/regles-essentielles.md`
+form an index ranked by impact that points to these IDs.

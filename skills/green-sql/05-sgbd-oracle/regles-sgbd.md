@@ -6,19 +6,21 @@ Ces règles concernent **Oracle** et des versions/éditions précises : ne pas l
 ---
 
 ### Règle SGBD-1 — Tablespaces en `EXTENT MANAGEMENT LOCAL` + ASSM quand compatible (Oracle)
-**Problème** : `DICTIONARY` génère de l'undo à chaque allocation d'extent.
-**Règle** : `LOCAL AUTOALLOCATE` + `SEGMENT SPACE MANAGEMENT AUTO` sur les tablespaces compatibles — ASSM ne s'applique pas « partout » ; sous ASSM, `PCTUSED` n'a pas le même rôle.
+**Problème** : un tablespace `DICTIONARY` génère de l'undo à chaque allocation d'extent ; la gestion manuelle de l'espace des segments (free lists) crée de la contention en INSERT concurrents.
+**Règle** : vérifier d'abord l'état réel (`SELECT tablespace_name, extent_management, segment_space_management FROM dba_tablespaces`). Les bases créées avec les réglages par défaut récents sont déjà en LOCAL : la règle ne concerne que les tablespaces encore en `DICTIONARY` ou en `MANUAL`. Créer les tablespaces concernés en `LOCAL AUTOALLOCATE` + `SEGMENT SPACE MANAGEMENT AUTO`. ASSM concerne les objets et tablespaces compatibles : ne pas le prescrire « partout » ni le transposer à d'autres moteurs. Sous ASSM, `PCTUSED` n'a pas le même rôle.
 **Exemple** :
 ```sql
--- ✅ CREATE TABLESPACE t DATAFILE 't.dbf' SIZE 1G EXTENT MANAGEMENT LOCAL AUTOALLOCATE SEGMENT SPACE MANAGEMENT AUTO;
--- ❌ EXTENT MANAGEMENT DICTIONARY  -- génère de l'undo
+-- ✅ CREATE TABLESPACE app DATAFILE 'app.dbf' SIZE 1G
+--      EXTENT MANAGEMENT LOCAL AUTOALLOCATE
+--      SEGMENT SPACE MANAGEMENT AUTO;
+-- ❌ EXTENT MANAGEMENT DICTIONARY  -- génère de l'undo à chaque allocation
 ```
-**GAIN** : zéro undo pour la gestion d'espace (vs DICTIONARY). **Estimé avec hypothèses**.
-**Source** : DBA I 8-12 à 8-14, 9-16.
+**GAIN** : pas d'undo pour la gestion d'espace (vs DICTIONARY) ; meilleure concurrence en INSERT sous ASSM. **Estimé avec hypothèses** : dépend de la charge concurrente.
+**Source** : DBA I 8-12 à 8-14, 9-16 à 9-18.
 
 ### Règle SGBD-2 — Tablespace temporaire dédié et dimensionné au juste (Oracle)
 **Problème** : sans temporary tablespace dédié, les tris peuvent saturer SYSTEM.
-**Règle** : `DEFAULT TEMPORARY TABLESPACE` dédié, dimensionné au juste.
+**Règle** : `DEFAULT TEMPORARY TABLESPACE` dédié, dimensionné au juste. Vérifier d'abord l'existant (`SELECT property_value FROM database_properties WHERE property_name = 'DEFAULT_TEMP_TABLESPACE'`) : si la base en a déjà un, examiner surtout son dimensionnement et les débordements de tri.
 **GAIN** : évite la contention sur SYSTEM + gaspillage d'espace. **Estimé avec hypothèses**.
 **Source** : DBA I 8-18 à 8-22.
 
@@ -29,8 +31,8 @@ Ces règles concernent **Oracle** et des versions/éditions précises : ne pas l
 **Source** : DBA I ch.10.
 
 ### Règle SGBD-4 — Statistiques à jour, collecte raisonnée (`DBMS_STATS`, Oracle)
-**Problème** : statistiques obsolètes → l'optimiseur peut choisir de mauvais plans.
-**Règle** : collecter régulièrement avec `method_opt => 'FOR ALL COLUMNS SIZE AUTO'` et `cascade => TRUE` — mais examiner estimation vs réalité, distribution et **coût de la collecte** ; éviter les collectes globales aveugles. Des stats à jour ne garantissent pas qu'un index sera choisi, et un full scan n'est pas nécessairement mauvais.
+**Problème** : sans statistiques, ou avec des statistiques obsolètes, l'optimiseur devine la cardinalité et peut choisir de mauvais plans.
+**Règle** : collecter avec `method_opt => 'FOR ALL COLUMNS SIZE AUTO'` (histogrammes selon la distribution) et `cascade => TRUE`, mais examiner estimation vs réalité, distribution et **coût de la collecte** ; éviter les collectes globales aveugles. Des stats à jour ne garantissent pas qu'un index sera choisi, et un full scan n'est pas nécessairement mauvais.
 **GAIN** : meilleurs plans quand les stats reflètent la réalité. **Non mesuré** par défaut.
 **Source** : b10736 ch.13/17.
 
@@ -47,10 +49,10 @@ Ces règles concernent **Oracle** et des versions/éditions précises : ne pas l
 **Source** : b10736 ch.5.
 
 ### Règle SGBD-7 — `NOLOGGING` : propriété de table + chargement direct-path, scénario autorisé (Oracle)
-**Problème** : le redo log ralentit les chargements massifs.
-**Règle** : `INSERT /*+ APPEND */ INTO t NOLOGGING` n'active **pas** le mode NOLOGGING par cette position. Opérations distinctes : `ALTER TABLE staging NOLOGGING;` → chargement direct-path (`INSERT /*+ APPEND */`) → remettre `LOGGING`. Opérations éligibles seulement, redo résiduel, FORCE LOGGING, maintenance d'index, contraintes du direct-path, implications de restauration/standby. Repasser en LOGGING ne recrée pas le redo manquant. Prévoir sauvegarde ou reconstruction. Ne jamais garantir « zéro redo ».
+**Problème** : un INSERT classique cherche des blocs libres et génère du redo ; le redo ralentit les chargements massifs de staging.
+**Règle** : pour un chargement massif **autorisé**, trois opérations distinctes : poser la propriété de table (`ALTER TABLE staging NOLOGGING;`), charger en direct-path (`INSERT /*+ APPEND */ INTO staging SELECT ...;`), puis restaurer la politique de journalisation convenue (`LOGGING`). Le COMMIT appartient au contrat du chargement. `INSERT /*+ APPEND */ INTO t NOLOGGING SELECT ...` n'active **pas** NOLOGGING : à cette position, le mot est lu comme un alias de table. Seules les opérations éligibles échappent au redo ; il reste du redo résiduel (index, dictionnaire), et `FORCE LOGGING` l'annule. Vérifier les contraintes du direct-path et les implications de restauration et de standby. Repasser en LOGGING ne recrée pas le redo manquant : prévoir sauvegarde ou reconstruction selon la politique de reprise. Ne jamais garantir « zéro redo » ; l'absence de criticité des données ne suffit pas comme condition.
 **GAIN** : redo réduit sur les opérations éligibles. **Non mesuré**.
-**Source** : DBA II ch.6/19 ; Oracle, logging_clause.
+**Source** : DBA II ch.6/19, 19-4/19-5 ; Oracle, logging_clause.
 
 ### Règle SGBD-8 — Archives : sauvegarde initiale et stratégie de restauration vérifiées (Oracle)
 **Problème** : les données rarement accédées alourdissent les tables actives et les backups.
@@ -58,8 +60,3 @@ Ces règles concernent **Oracle** et des versions/éditions précises : ne pas l
 **GAIN** : **non mesuré** ; dépend de la politique de sauvegarde.
 **Source** : DBA I 8-26.
 
-### Règle SGBD-9 — Limiter les allers-retours applicatifs
-**Problème** : N requêtes individuelles = N round-trips réseau + N parsings.
-**Règle** : préférer les requêtes qui retournent plusieurs lignes, ou les procédures appelées côté serveur en lot.
-**GAIN** : N round-trips → potentiellement 1. **Estimé avec hypothèses**.
-**Source** : DBA II ch.5.

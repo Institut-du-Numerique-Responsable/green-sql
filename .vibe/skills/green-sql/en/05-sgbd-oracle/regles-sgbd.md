@@ -5,20 +5,22 @@ These rules concern **Oracle** and specific versions/editions: do not transpose 
 
 ---
 
-### Rule SGBD-1 — `EXTENT MANAGEMENT LOCAL` + ASSM when compatible (Oracle)
-**Problem**: `DICTIONARY` generates undo on each extent allocation.
-**Rule**: `LOCAL AUTOALLOCATE` + `SEGMENT SPACE MANAGEMENT AUTO` on compatible tablespaces — ASSM does not apply "everywhere"; under ASSM, `PCTUSED` does not play the same role.
+### Rule SGBD-1 — Tablespaces in `EXTENT MANAGEMENT LOCAL` + ASSM when compatible (Oracle)
+**Problem**: a `DICTIONARY` tablespace generates undo at each extent allocation; manual segment space management (free lists) creates contention under concurrent INSERTs.
+**Rule**: check the real state first (`SELECT tablespace_name, extent_management, segment_space_management FROM dba_tablespaces`). Databases created with recent default settings are already LOCAL: the rule only concerns tablespaces still in `DICTIONARY` or `MANUAL`. Create those tablespaces with `LOCAL AUTOALLOCATE` + `SEGMENT SPACE MANAGEMENT AUTO`. ASSM concerns compatible objects and tablespaces: do not prescribe it "everywhere" or transpose it to other engines. Under ASSM, `PCTUSED` does not play the same role.
 **Example**:
 ```sql
--- ✅ CREATE TABLESPACE t DATAFILE 't.dbf' SIZE 1G EXTENT MANAGEMENT LOCAL AUTOALLOCATE SEGMENT SPACE MANAGEMENT AUTO;
--- ❌ EXTENT MANAGEMENT DICTIONARY  -- generates undo
+-- ✅ CREATE TABLESPACE app DATAFILE 'app.dbf' SIZE 1G
+--      EXTENT MANAGEMENT LOCAL AUTOALLOCATE
+--      SEGMENT SPACE MANAGEMENT AUTO;
+-- ❌ EXTENT MANAGEMENT DICTIONARY  -- generates undo at each allocation
 ```
-**GAIN**: zero undo for space management (vs DICTIONARY). **Estimated with assumptions**.
-**Source**: DBA I 8-12 to 8-14, 9-16.
+**GAIN**: no undo for space management (vs DICTIONARY); better INSERT concurrency under ASSM. **Estimated with assumptions**: depends on concurrent load.
+**Source**: DBA I 8-12 to 8-14, 9-16 to 9-18.
 
 ### Rule SGBD-2 — Dedicated, right-sized temporary tablespace (Oracle)
 **Problem**: without a dedicated temporary tablespace, sorts can saturate SYSTEM.
-**Rule**: dedicated `DEFAULT TEMPORARY TABLESPACE`, sized to need.
+**Rule**: dedicated `DEFAULT TEMPORARY TABLESPACE`, sized to need. Check what exists first (`SELECT property_value FROM database_properties WHERE property_name = 'DEFAULT_TEMP_TABLESPACE'`): if the database already has one, examine mainly its sizing and sort spills.
 **GAIN**: avoids contention on SYSTEM + wasted space. **Estimated with assumptions**.
 **Source**: DBA I 8-18 to 8-22.
 
@@ -29,8 +31,8 @@ These rules concern **Oracle** and specific versions/editions: do not transpose 
 **Source**: DBA I ch.10.
 
 ### Rule SGBD-4 — Up-to-date statistics, reasoned collection (`DBMS_STATS`, Oracle)
-**Problem**: stale statistics → the optimizer may pick bad plans.
-**Rule**: collect regularly with `method_opt => 'FOR ALL COLUMNS SIZE AUTO'` and `cascade => TRUE` — but examine estimate vs reality, distribution and **collection cost**; avoid blind global collects. Fresh stats do not guarantee an index will be chosen, and a full scan is not necessarily bad.
+**Problem**: without statistics, or with stale ones, the optimizer guesses cardinality and may choose bad plans.
+**Rule**: collect with `method_opt => 'FOR ALL COLUMNS SIZE AUTO'` (histograms according to distribution) and `cascade => TRUE`, but examine estimate vs reality, distribution and **collection cost**; avoid blind global collections. Up-to-date stats do not guarantee an index will be chosen, and a full scan is not necessarily bad.
 **GAIN**: better plans when stats reflect reality. **Unmeasured** by default.
 **Source**: b10736 ch.13/17.
 
@@ -47,10 +49,10 @@ These rules concern **Oracle** and specific versions/editions: do not transpose 
 **Source**: b10736 ch.5.
 
 ### Rule SGBD-7 — `NOLOGGING`: table property + direct-path load, authorized scenario (Oracle)
-**Problem**: redo logging slows bulk loads.
-**Rule**: `INSERT /*+ APPEND */ INTO t NOLOGGING` does **not** enable NOLOGGING at that position. Distinct operations: `ALTER TABLE staging NOLOGGING;` → direct-path load (`INSERT /*+ APPEND */`) → restore `LOGGING`. Eligible operations only, residual redo, FORCE LOGGING, index maintenance, direct-path constraints, restore/standby implications. Switching back to LOGGING does not recreate missing redo. Plan backup or rebuild. Never guarantee "zero redo".
-**GAIN**: redo reduced on eligible operations. **Unmeasured**.
-**Source**: DBA II ch.6/19; Oracle, logging_clause.
+**Problem**: a classic INSERT looks for free blocks and generates redo; redo slows massive staging loads.
+**Rule**: for an **authorized** massive load, three distinct operations: set the table property (`ALTER TABLE staging NOLOGGING;`), load in direct-path (`INSERT /*+ APPEND */ INTO staging SELECT ...;`), then restore the agreed logging policy (`LOGGING`). The COMMIT belongs to the load contract. `INSERT /*+ APPEND */ INTO t NOLOGGING SELECT ...` does **not** enable NOLOGGING: in that position the word is read as a table alias. Only eligible operations skip redo; residual redo remains (indexes, dictionary), and `FORCE LOGGING` overrides it. Check direct-path constraints and the implications for restore and standby. Switching back to LOGGING does not recreate the missing redo: plan a backup or a rebuild per the recovery policy. Never guarantee "zero redo"; data being non-critical is not enough as a condition.
+**GAIN**: reduced redo on eligible operations. **Unmeasured**.
+**Source**: DBA II ch.6/19, 19-4/19-5; Oracle, logging_clause.
 
 ### Rule SGBD-8 — Archives: initial backup and verified restore strategy (Oracle)
 **Problem**: rarely accessed data weighs down active tables and backups.
@@ -58,8 +60,3 @@ These rules concern **Oracle** and specific versions/editions: do not transpose 
 **GAIN**: **unmeasured**; depends on the backup policy.
 **Source**: DBA I 8-26.
 
-### Rule SGBD-9 — Limit application round-trips
-**Problem**: N individual queries = N network round-trips + N parses.
-**Rule**: prefer queries returning several rows, or server-side procedures called in batch.
-**GAIN**: N round-trips → potentially 1. **Estimated with assumptions**.
-**Source**: DBA II ch.5.

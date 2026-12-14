@@ -32,17 +32,18 @@ Do not claim `YEAR(column)` is always non-indexable: optimizer rewrites and expr
 **Test**: period bounds, NULL, time precision.
 **Source**: LCC course (date/time functions); IBM SQL Reference.
 
-### DB2-04 — Separate result limiting from access objective
-**Rule**: `FETCH FIRST n ROWS ONLY` **limits the result**; `OPTIMIZE FOR n ROWS` does **not** limit it — and neither is the cursor `FETCH` statement. Use a deterministic ORDER BY when the choice of the first rows matters. Do not mask a uniqueness defect (SQLCODE -811) with an arbitrary limit. Few rows returned does not mean few pages traversed. Do not declare LIMIT systematically incompatible with z/OS: IBM documents alternative syntaxes — verify on the target.
-**GAIN**: expected behavior achieved. **Unmeasured**.
+### DB2-04 — Limit the result with `FETCH FIRST`, distinct from the access goal
+**Problem**: reading every row to display 20 on the client wastes CPU, memory and network, which are costly on a mainframe.
+**Rule**: `FETCH FIRST n ROWS ONLY` **limits the result**; `OPTIMIZE FOR n ROWS` does **not** limit it: these are two different things, as is a cursor's `FETCH` statement. Use a deterministic `ORDER BY` (unique key last) if the choice of the first rows matters. To browse pages, prefer resuming after the last key (DB2-05). Do not hide a uniqueness defect (SQLCODE -811) behind an arbitrary limit. Few rows returned does not mean few pages scanned. Do not declare LIMIT always incompatible with z/OS: IBM documents alternative syntaxes, to check on the target.
+**GAIN**: transferred volume and server-side sort reduced, expected behavior met. **Estimated with assumptions**.
 **Test**: results with/without ties; rows read by the application; plan.
 **Source**: IBM, fetching a limited number of rows — https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=selection-fetching-limited-number-rows
 
-### DB2-05 — Prefer keyset pagination when the access path allows it
-**Rule**: compare deep OFFSET with resuming after the last key (keyset pagination). For a composite key, resume all components of the order with the same directions and NULL rules. Plan for a suitable index **without creating it automatically**. No guarantee of constant time or stability under concurrent changes: define the policy if the sort key changes between two pages.
-**GAIN**: avoids deep OFFSET scans. **Estimated with assumptions**.
+### DB2-05 — Prefer keyset pagination when the traversal allows it
+**Rule**: compare deep OFFSET with resuming after the last key (keyset pagination): a deep `OFFSET` reads and discards every skipped row. `OFFSET` requires Db2 12 (function level 500 or higher) and the matching APPLCOMPAT (DB2-01). For a composite key, resume on every component of the order with the same directions and NULL rules. Plan a suitable index **without creating it automatically**. No guarantee of constant time or of stability under concurrent changes: define the policy if the key changes between two pages.
+**GAIN**: avoids large deep OFFSETs. **Estimated with assumptions**.
 **Test**: deep pages, ties, concurrent inserts/deletes, no skipped rows on frozen data.
-**Source**: LCC course (FETCH) — https://www.lacommunauteducobol.com/apprendre/sql/clause-sql-fetch
+**Source**: LCC course (FETCH) — https://www.lacommunauteducobol.com/apprendre/sql/clause-sql-fetch; GEN-2.
 
 ### DB2-06 — Design indexes for real access patterns
 **Rule**: examine equality columns, ranges, ordering, joins, covering and write load. Do not impose "most discriminating column first". Distinguish cluster index, DPSI and NPI; compare read and maintenance. A CLUSTER change does not reorganize existing data for free (REORG needed). Check INCLUDE/UNIQUE/partitioning restrictions per version.
@@ -69,7 +70,9 @@ Do not claim `YEAR(column)` is always non-indexable: optimizer rewrites and expr
 **Source**: IBM, maintaining data organization and statistics — https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=performance-maintaining-data-organization-statistics
 
 ### DB2-10 — Reduce repeated preparation of dynamic SQL
-**Rule**: use parameter markers (host variables), consistent types, and reuse prepared statements when the context allows. Do not rebuild the SQL text with each row's values. Do not promise a single PREPARE for life: commits, invalidations and options affect reuse. RELEASE(DEALLOCATE)/KEEPDYNAMIC are DBA choices with resource/concurrency trade-offs, not universal settings.
+**Problem**: in **dynamic** SQL, different literals produce distinct SQL texts: each text is prepared separately and the dynamic statement cache does not share them. **Static** SQL is optimized at BIND time and is not affected.
+**Rule**: use parameter markers (host variables) with consistent types and reuse prepared statements when the context allows it. Do not rebuild the SQL text with each row's values. Do not promise a single PREPARE for life: commits, invalidations and options affect reuse. The degree of parallelism and BIND options also influence the plan. RELEASE(DEALLOCATE)/KEEPDYNAMIC are DBA choices with resource/concurrency trade-offs, not universal settings.
 **GAIN**: potentially fewer repeated preparations. **Unmeasured** by default.
-**Test**: count preparations, executions and preparation CPU; results preserved on selective and non-selective values.
-**Source**: IBM, keeping prepared statements after commit/rollback — https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=idsp-methods-keeping-prepared-statements-after-point-commit-rollback ; IBM, RELEASE option — https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=locks-choosing-release-option
+**Test**: count preparations, executions and preparation CPU; results kept on selective and non-selective values.
+**Source**: IBM, keeping prepared statements after commit/rollback — https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=idsp-methods-keeping-prepared-statements-after-point-commit-rollback; IBM, RELEASE option — https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=locks-choosing-release-option
+

@@ -1,0 +1,17 @@
+{
+  "name": "green-sql",
+  "description": "Marketplace of the green-sql skill: SQL and database eco-design for AI agents.",
+  "owner": {
+    "name": "Guillaume Gallon (gridboy)",
+    "url": "https://github.com/gridboy"
+  },
+  "plugins": [
+    {
+      "name": "green-sql",
+      "source": "./",
+      "description": "SQL eco-design skill: audit and optimize queries, PL/SQL and schemas for a lower resource footprint, findings ranked by real impact.",
+      "version": "2.0.0",
+      "category": "development"
+    }
+  ]
+}

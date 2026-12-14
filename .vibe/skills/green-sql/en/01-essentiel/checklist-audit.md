@@ -5,6 +5,9 @@ mean excessive consumption: justify or fix, and classify each gain
 (measured / estimated / unmeasured).
 
 ## SQL queries
+- [ ] No query per displayed or processed row (N+1, ORM): set-based query or batch
+- [ ] Keyset pagination rather than deep OFFSET, stable ordering
+- [ ] Leading-wildcard search (`LIKE '%x%'`) handled by a full-text/trigram index or reviewed with the business
 - [ ] Useful columns projected (`SELECT *` only if intentional)
 - [ ] Existence tested with `EXISTS (SELECT 1 ...)`, plan compared with `IN`
 - [ ] `WITH` (CTE) to factorize — without assuming a guaranteed single evaluation
@@ -25,6 +28,7 @@ mean excessive consumption: justify or fix, and classify each gain
 - [ ] Covering index considered, write/storage cost included
 
 ## Schema (Merise)
+- [ ] Retention/purge policy defined (legal duration, archiving, verified deletion)
 - [ ] Accidental redundancy removed; business snapshots preserved
 - [ ] Right-sized data types (VARCHAR2/NUMBER are variable-length: no automatic physical saving)
 - [ ] `NOT NULL` when the data is mandatory business-wise
@@ -72,7 +76,7 @@ mean excessive consumption: justify or fix, and classify each gain
 - [ ] COBOL: bounded rowsets, last partial rowset handled via SQLERRD(3)/SQLCA, NULL indicators tested
 - [ ] CICS/IMS: transaction manager syncpoint (not systematic `EXEC SQL COMMIT`)
 - [ ] Idempotent batch restart (consistent checkpoint, batch not marked done before durability)
-- [ ] Cost also measured in MIPS and GETPAGE (not just response time; GETPAGE ≠ disk read)
+- [ ] Cost also measured in CPU time and GETPAGE (not just response time; GETPAGE ≠ disk read; MSU for billing)
 
 ## Advanced practices
 - [ ] Targeted `GROUPING SETS` rather than `CUBE` when not all grouping sets are useful

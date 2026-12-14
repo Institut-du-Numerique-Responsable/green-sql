@@ -16,12 +16,6 @@ Format: **Problem → Rule → Example (❌→✅) → GAIN (with proof status) 
 **GAIN**: N SQL queries → potentially 1 (or a few batches). **Estimated with assumptions**.
 **Source**: PL/SQL Avancé ch.6.6.3.
 
-### PL-A3 — `BULK COLLECT` + `FORALL`
-**Problem**: one SQL↔PL/SQL switch per row.
-**Rule**: batch reads + batch writes, last partial batch handled, stop on empty collection.
-**GAIN**: fewer round-trips depending on batch count. **Unmeasured**: "N switches → 2" is not a total CPU measure.
-**Source**: Oracle, Bulk SQL and bulk binding.
-
 ### PL-A4 — `SAVEPOINT` + `ROLLBACK TO` only if partial recovery is planned
 **Problem**: rolling back a whole transaction after a partial error may lose validated work.
 **Rule**: `SAVEPOINT sp; ... ROLLBACK TO sp;` only if partial recovery is planned by the contract; otherwise document the transaction boundary. Keep error information.

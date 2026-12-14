@@ -22,3 +22,6 @@ Thumbs.db
 __pycache__/
 *.pyc
 node_modules/
+
+# Archive du skill pour Claude (claude.ai, API)
+dist/

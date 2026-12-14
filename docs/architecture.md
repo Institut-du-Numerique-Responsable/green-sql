@@ -20,20 +20,21 @@ rm -rf .vibe/skills/green-sql && cp -r skills/green-sql .vibe/skills/green-sql
 
 ```
 skills/green-sql/
-├── SKILL.md                  ← single discoverable entry point (frontmatter: name=green-sql)
+├── SKILL.md                  ← single entry point: routing table, audit procedure, impact grid, report format
 ├── README.md                 ← short package readme (French)
 ├── LICENSE                   ← official CeCILL v2.1 text (French), unmodified
 ├── NOTICE                    ← project/author mentions
-├── 01-essentiel/             ← top 25 rules + audit checklist
-├── 02-requetes/             ← SQL rules, basic and advanced
+├── 01-essentiel/             ← index of the top 25 rules ranked by impact + audit checklist
+├── 02-requetes/             ← SQL rules: generic (all engines), basic and advanced
 ├── 03-conception/            ← schema, index, physical structure rules
 ├── 04-plsql/                 ← PL/SQL rules
 ├── 05-sgbd-oracle/           ← DBMS admin + Oracle tuning rules
 ├── 06-avance/                ← advanced cross-cutting practices
 ├── 07-open/                  ← open-source DBMS rules (PostgreSQL, MySQL/MariaDB, SQLite)
-├── 08-mainframe/             ← mainframe rules (DB2 for z/OS)
+├── 08-mainframe/             ← mainframe rules (Db2 for z/OS, COBOL/CICS/IMS)
+├── references/               ← eco-design rationale and technical-debt guide
 └── en/                       ← English translation (same rule IDs)
-    ├── SKILL.md             ← plain English guide (NOT a second entry point)
+    ├── SKILL.md              ← plain English guide without frontmatter (not a second entry point)
     └── ...                   ← mirrors the FR folders
 ```
 
@@ -41,9 +42,42 @@ skills/green-sql/
 
 | Family | Folders | Examples |
 |---|---|---|
-| Oracle (historical documentary baseline) | `02`–`06` | PL/SQL, ASSM, tablespaces, `DBMS_STATS`, `CONNECT BY` |
+| All engines | `01`, `02` | top 25 (rules tagged `[Oracle]` excepted), `regles-generiques.md` (GEN-1..7: N+1, keyset pagination, retention, pool, cache, batched writes, transaction boundary), portable SQL rules |
+| Design | `03` | schema, indexes, physical structure; Oracle examples, principles mostly portable |
+| Oracle | `04`–`06` | PL/SQL, ASSM, tablespaces, `DBMS_STATS`, `CONNECT BY` |
 | Open source | `07-open/` | PostgreSQL, MySQL/MariaDB, SQLite |
-| Mainframe | `08-mainframe/` | Db2 for z/OS + embedded COBOL SQL, CICS/IMS. Three files: `regles-mainframe-db2.md` (MF-1..7), `regles-db2-zos.md` (DB2-01..10), `regles-cobol-cics.md` (COBOL-01..09). Load only when Db2/z/OS/COBOL/CICS is involved |
+| Mainframe | `08-mainframe/` | Db2 for z/OS + embedded COBOL SQL, CICS/IMS. Three files: `regles-mainframe-db2.md` (MF-1, MF-2, MF-5..7), `regles-db2-zos.md` (DB2-01..10), `regles-cobol-cics.md` (COBOL-01..09). Load only when Db2/z/OS/COBOL/CICS is involved |
+
+## How an agent uses the package
+
+`SKILL.md` drives the agent in four steps:
+
+1. a routing table maps each situation (slow query, ORM code, schema, PL/SQL,
+   Oracle administration, mainframe, SQL Server) to the files to load, so the
+   agent never reads the whole corpus;
+2. the audit procedure collects context, frequency and volumes;
+3. the impact grid (`frequency × volume × avoidable cost`) ranks findings High,
+   Medium or Low;
+4. the report format gives one block per finding, with the rule ID and the proof
+   status, then a summary table.
+
+Each rule exists in one place only, so copies cannot drift. The 25 essential
+rules in `01-essentiel/regles-essentielles.md` form an index ranked by impact:
+each line points to the reference rule (GEN-1, SQL-5, RC-3…). The numbers 1 to
+25 stay stable even when the order changes; findings cite the reference ID.
+
+SQL Server has no dedicated rules: the agent applies the generic rules and
+states the limit.
+
+## Eco-design rationale and technical debt
+
+The installed package includes a [French rationale](../skills/green-sql/references/pourquoi-ecoconcevoir-les-donnees.md)
+and its [English translation](../skills/green-sql/en/references/why-data-eco-design.md).
+They explain recurring data costs, mainframe workloads, technical debt,
+remediation trade-offs and the limits of environmental claims. README files and
+the skill guides link to them; agents load them for explanations or debt
+prioritization, not for every SQL audit. Relative links stay inside the installed
+package.
 
 ## Languages and entry point
 
@@ -60,6 +94,15 @@ skills/green-sql/
 | Mistral Vibe | `~/.vibe/skills/green-sql` | `/green-sql` |
 | Codex (OpenAI) | `~/.agents/skills/green-sql` | `$green-sql` |
 | Claude Code | `~/.claude/skills/green-sql` | `/green-sql` |
+| Claude Code (plugin) | `/plugin install green-sql --marketplace gridboy/green-sql` (manifests in `.claude-plugin/`) | `/green-sql` |
+| Claude app (claude.ai, Desktop) | upload `dist/green-sql.zip` in Settings > Capabilities > Skills | automatic, from the description |
+| Claude API | upload `dist/green-sql.zip` to `/v1/skills` | `container.skills` in the request |
+
+`bash scripts/package-skill.sh` builds the archive: one top folder `green-sql/`
+with `SKILL.md` at its root, without `.DS_Store`. One frontmatter serves every
+host: it uses only the keys Claude accepts (`name`, `description`, `license`,
+`compatibility`, `metadata`), which Vibe and Codex read too. The description
+stays under 1024 characters and lists French trigger words for French requests.
 
 Compatibility concerns the **host** that loads the files: a bare API call to a
 model does not discover a skills folder. The package embeds no SQL engine, no

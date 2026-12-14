@@ -15,6 +15,16 @@ name="$(sed -n 's/^name: *//p' "$PKG/SKILL.md" | head -1)"
 grep -q '^description:' "$PKG/SKILL.md" && ok "description present" || bad "description missing"
 if grep -q '^user-invocable:' "$PKG/SKILL.md"; then bad "user-invocable present in common frontmatter"; else ok "no user-invocable in common frontmatter"; fi
 
+# 1b. Claude constraints (same as Anthropic's quick_validate.py): allowed top-level
+#     keys only, description ≤ 1024 characters, no angle brackets
+fm="$(awk 'NR==1&&/^---$/{f=1;next} f&&/^---$/{exit} f' "$PKG/SKILL.md")"
+extra="$(echo "$fm" | grep -oE '^[A-Za-z][A-Za-z0-9_-]*:' | tr -d ':' | grep -vxE 'name|description|license|allowed-tools|metadata|compatibility' || true)"
+[ -z "$extra" ] && ok "frontmatter keys accepted by Claude" || bad "frontmatter keys rejected by Claude: $extra"
+desc="$(echo "$fm" | awk '/^description:/{f=1;next} f&&/^[A-Za-z]/{exit} f' | sed 's/^ *//' | tr '\n' ' ' | sed 's/ *$//')"
+dlen="$(printf '%s' "$desc" | wc -m | tr -d ' ')"
+[ "$dlen" -le 1024 ] && ok "description length $dlen ≤ 1024" || bad "description too long ($dlen > 1024)"
+if printf '%s' "$desc" | grep -q '[<>]'; then bad "description contains < or >"; else ok "description has no angle brackets"; fi
+
 # 2. Single discoverable entry point: no nested SKILL.md declaring the same name
 nested="$(grep -rl '^name: *green-sql' "$PKG/en" 2>/dev/null || true)"
 [ -z "$nested" ] && ok "no nested homonymous entry point in en/" || bad "nested entry point: $nested"
@@ -54,6 +64,15 @@ cp -r "$PKG" "$TMP/.claude/skills/green-sql"
 for d in "$TMP/.vibe/skills/green-sql" "$TMP/.agents/skills/green-sql" "$TMP/.claude/skills/green-sql"; do
   [ -f "$d/SKILL.md" ] && [ -f "$d/LICENSE" ] && ok "autonomous install: $d" || bad "incomplete install: $d"
 done
+# 8. Claude app/API zip: one top folder green-sql/ with SKILL.md at its root
+bash "$ROOT/scripts/package-skill.sh" "$TMP/green-sql.zip" >/dev/null
+if unzip -Z1 "$TMP/green-sql.zip" | grep -qx 'green-sql/SKILL.md' \
+  && ! unzip -Z1 "$TMP/green-sql.zip" | grep -qvE '^green-sql/' \
+  && ! unzip -Z1 "$TMP/green-sql.zip" | grep -q '\.DS_Store'; then
+  ok "Claude zip: green-sql/SKILL.md at the root of the archive"
+else
+  bad "Claude zip layout invalid"
+fi
 rm -rf "$TMP"
 
 echo

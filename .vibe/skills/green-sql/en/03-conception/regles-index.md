@@ -15,6 +15,10 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 ### Rule IDX-2 — Index by predicate selectivity, not by principle
 **Problem**: each index slows writes (maintenance = redo) and takes disk — but a rare value, a composite index, a constraint or a covering query can justify an index even on a small table or a low-cardinality column.
 **Rule**: index columns frequent in `WHERE`/`JOIN`/`ORDER BY` and required constraints. Distinguish **column cardinality** from **predicate selectivity**. Do not ban all indexes on small tables or 2-value columns: a rare-value predicate can justify them.
+**Example**:
+```sql
+-- ✅ CREATE INDEX idx_emp_dept ON emp(deptno);  -- if WHERE deptno is frequent AND selective
+```
 **GAIN**: each useless index = write cost with no benefit. **Unmeasured** by default.
 **Source**: DBA I 12-14 (guidelines).
 
@@ -44,6 +48,11 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 
 ### Rule IDX-7 — Covering index, counting the write cost
 **Problem**: reading the table on top of the index = index + table access per row.
-**Rule**: include in the index the columns the query needs (index-only scan) — a covering access is not systematically "2 I/O → 1". Include write and storage cost. In an Oracle B-tree `(deptno, sal)`, rows where **all** keys are NULL may be missing from the index: do not guarantee an index-only scan without a plan and suitable constraints.
+**Rule**: include in the index the columns the query needs (index-only scan) — a covering access is not systematically "2 I/O → 1". Include write and storage cost. In an Oracle B-tree `(deptno, sal)`, rows where **all** keys are NULL are absent from the index: do not guarantee an index-only scan without a plan and suitable constraints.
+**Example**:
+```sql
+-- ✅ CREATE INDEX idx_emp_dept_sal ON emp(deptno, sal);
+--    SELECT deptno, SUM(sal) FROM emp GROUP BY deptno;  -- may read only the index
+```
 **GAIN**: potentially zero table access. **Unmeasured** without a plan.
 **Source**: Oracle principle, DBA I ch.12.

@@ -10,7 +10,9 @@ Format: **Problem → Rule → Example (❌→✅) → GAIN (with proof status) 
 **Example**:
 ```sql
 -- ❌ FOR r IN (SELECT * FROM emp) LOOP INSERT INTO arch VALUES r; END LOOP;
--- ✅ DECLARE
+-- ✅ If no per-row processing: INSERT INTO arch SELECT * FROM emp;
+-- ✅ If per-row PL/SQL processing is required:
+--    DECLARE
 --      CURSOR c IS SELECT * FROM emp;
 --      TYPE t_tab IS TABLE OF emp%ROWTYPE;
 --      t t_tab;
@@ -20,19 +22,14 @@ Format: **Problem → Rule → Example (❌→✅) → GAIN (with proof status) 
 --        FETCH c BULK COLLECT INTO t LIMIT 1000;
 --        EXIT WHEN t.COUNT = 0;
 --        FORALL i IN 1..t.COUNT INSERT INTO arch VALUES t(i);
---        -- also handle the last partial batch (t.COUNT < 1000)
+--        -- the last partial batch (t.COUNT < 1000) goes through here before exit
 --      END LOOP;
 --      CLOSE c;
 --    END;
 ```
+With `PLSQL_OPTIMIZE_LEVEL` ≥ 2 (check the parameter on the target database), a cursor `FOR` loop already fetches 100 rows at a time: the main gain then comes from `FORALL` on the write side.
 **GAIN**: fewer round-trips depending on batch count and statements. **Unmeasured**: an "N switches → 2" ratio is not a total CPU measure.
 **Source**: Oracle, Bulk SQL and bulk binding.
-
-### Rule PLSQL-2 — Commit boundary per business contract (never imposed)
-**Problem**: one COMMIT per row = redo/undo I/O each iteration; one giant transaction = huge undo, not recoverable by a simple ROLLBACK.
-**Rule**: the transaction boundary comes from the **business need** (atomicity, recovery, idempotence, partial-commit acceptance). Never impose "COMMIT every N rows" as a universal rule. A single final COMMIT may be correct. Fewer commits may reduce redo sync waits; this does not divide DML redo/undo volume by the same factor.
-**GAIN**: **unmeasured**; depends on the transactional contract.
-**Source**: PL/SQL Avancé ch.3.5; Oracle, PL/SQL error handling.
 
 ### Rule PLSQL-3 — Handle exceptions without hiding errors
 **Problem**: an unhandled exception does not systematically roll back the **whole** transaction — it depends on propagation, the caller and transaction boundaries.

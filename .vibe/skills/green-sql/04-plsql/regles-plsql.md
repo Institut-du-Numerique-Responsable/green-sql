@@ -10,7 +10,9 @@ Format : **Problème → Règle → Exemple (❌→✅) → GAIN (avec statut de
 **Exemple** :
 ```sql
 -- ❌ FOR r IN (SELECT * FROM emp) LOOP INSERT INTO arch VALUES r; END LOOP;
--- ✅ DECLARE
+-- ✅ Si aucun traitement par ligne : INSERT INTO arch SELECT * FROM emp;
+-- ✅ Si un traitement PL/SQL par ligne est requis :
+--    DECLARE
 --      CURSOR c IS SELECT * FROM emp;
 --      TYPE t_tab IS TABLE OF emp%ROWTYPE;
 --      t t_tab;
@@ -20,19 +22,14 @@ Format : **Problème → Règle → Exemple (❌→✅) → GAIN (avec statut de
 --        FETCH c BULK COLLECT INTO t LIMIT 1000;
 --        EXIT WHEN t.COUNT = 0;
 --        FORALL i IN 1..t.COUNT INSERT INTO arch VALUES t(i);
---        -- traiter aussi le dernier lot partiel (t.COUNT < 1000)
+--        -- le dernier lot partiel (t.COUNT < 1000) passe ici avant l'arrêt
 --      END LOOP;
 --      CLOSE c;
 --    END;
 ```
+Avec `PLSQL_OPTIMIZE_LEVEL` ≥ 2 (vérifier le paramètre de la base cible), une boucle `FOR` de curseur lit déjà par paquets de 100 lignes : le gain principal vient alors de `FORALL` côté écriture.
 **GAIN** : réduction des échanges selon le nombre de lots et les instructions. **Non mesuré** : un ratio « N switches → 2 » n'est pas une mesure du CPU total.
 **Source** : Oracle, Bulk SQL and bulk binding.
-
-### Règle PLSQL-2 — Frontière de commit selon le contrat métier (jamais imposée)
-**Problème** : un COMMIT par ligne = I/O redo/undo à chaque itération ; une transaction géante = undo énorme et non récupérable par simple ROLLBACK.
-**Règle** : la frontière de transaction vient du **besoin métier** (atomicité, reprise, idempotence, acceptation de validation partielle). Ne jamais imposer « COMMIT tous les N enregistrements » comme règle universelle. Un COMMIT final unique peut être correct. Moins de commits peut réduire les attentes de synchronisation du redo ; cela ne divise pas le volume redo/undo des DML par le même facteur.
-**GAIN** : **non mesuré** ; dépend du contrat transactionnel.
-**Source** : PL/SQL Avancé ch.3.5 ; Oracle, PL/SQL error handling.
 
 ### Règle PLSQL-3 — Gérer les exceptions sans masquer les erreurs
 **Problème** : une exception non gérée n'implique pas systématiquement le rollback de **toute** la transaction — cela dépend de la propagation, de l'appelant et des frontières transactionnelles.

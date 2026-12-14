@@ -26,25 +26,24 @@ FROM (SELECT * FROM order_line WHERE product_id = 42) ol JOIN orders o ON ...
 **GAIN** : **non mesuré** ; un plan identique avant/après est un résultat acceptable.
 **Source** : b10736 (driving table, join order) ; Oracle, query transformations.
 
-### RC-3 — Sargabilité avant ordre d'écriture des prédicats
-**Problème** : l'ordre d'évaluation des prédicats n'est pas garanti par l'ordre d'écriture dans le WHERE.
-**Règle** : optimiser la sargabilité et étudier le plan ; ne pas utiliser l'ordre des `AND` pour empêcher une conversion dangereuse.
-**GAIN** : **non mesuré**.
-**Source** : b10736 ch.22 ; Oracle, query transformations.
+### RC-3 — Rendre les filtres sargables, sans compter sur l'ordre d'écriture
+**Problème** : une fonction appliquée à la colonne (`TO_CHAR(created_at,'YYYY') = '2026'`) ou un joker en tête (`LIKE '%gmail%'`) empêche l'accès par plage à un index B-tree : full scan probable. L'ordre d'écriture des prédicats et les parenthèses ne fixent pas l'ordre d'évaluation : ils définissent l'expression logique et peuvent changer le résultat.
+**Règle** : écrire les conditions pour qu'un index puisse servir (égalité ou plage directement sur la colonne). Pour les plages de dates, utiliser un intervalle semi-ouvert. Un joker en tête ne devient pas sargable avec un index fonctionnel : il relève d'un index plein texte ou trigramme (Oracle Text, `pg_trgm`, FULLTEXT MySQL) ou d'un besoin revu avec le métier ; ne pas le réécrire en égalité sans accord métier. Ne pas utiliser l'ordre des `AND` pour empêcher une conversion dangereuse. Étudier le plan.
+**Exemple** :
+```sql
+-- ❌ WHERE TO_CHAR(created_at,'YYYY') = '2026'   -- full scan
+-- ✅ WHERE created_at >= DATE '2026-01-01' AND created_at < DATE '2027-01-01'
+```
+**GAIN** : full scan → index range scan possible, qui ne lit qu'une fraction de la table si le prédicat est sélectif. **Estimé avec hypothèses** : dépend de la sélectivité et de l'index choisi par l'optimiseur. Ne pas annoncer l'utilisation garantie d'un index.
+**Source** : b10736 ch.22 ; SQL Avancé 4.5.1 ; Oracle, query transformations.
 
 ## 2. Structure physique des lignes
 
-### RC-4 — Éviter le row chaining et la row migration (Oracle)
-**Problème** : ligne > bloc = chaînage (N blocs pour 1 ligne) ; UPDATE qui agrandit = migration.
-**Règle** : PCTFREE adapté à la croissance réelle (voir règle essentielle 10) ; `CLOB` plutôt que `LONG`. Changer PCTFREE ne récupère pas instantanément de l'espace et ne garantit pas zéro migration. Distinguer migration et chaining.
-**GAIN** : **non mesuré** ; mesurer les chaînages/migrations avant/après.
-**Source** : DBA I 11-12 ; Oracle, physical attributes clause.
-
-### RC-5 — Projection utile, sans affirmation sur l'ordre des colonnes
-**Problème** : lire des colonnes inutiles (y compris des LOB) alourdit le transfert et le décodage.
-**Règle** : projeter les seules colonnes utiles. L'ordre des colonnes dans la table ne garantit pas d'éviter les lectures de blocs ni le chargement d'un LOB : distinguer projection, stockage in-row/out-of-row et effet des NULL terminaux. Séparer une table seulement sur preuve de bénéfice, avec le coût des jointures évalué.
-**GAIN** : octets réseau et décodage client réduits. **Non mesuré** sur les lectures physiques.
-**Source** : DBA I 9-11/11-12 (block contents).
+### RC-4 — PCTFREE adapté à la croissance réelle : éviter row migration et row chaining (Oracle)
+**Problème** : un PCTFREE trop faible sur une table dont les UPDATE agrandissent les lignes provoque des migrations ; un PCTFREE trop élevé gaspille du stockage. Une ligne plus grande qu'un bloc est chaînée sur N blocs.
+**Règle** : adapter PCTFREE au profil réel de croissance ; `CLOB` plutôt que `LONG`. Changer PCTFREE ne récupère pas instantanément de l'espace et ne garantit pas zéro migration. Distinguer row migration et row chaining. Sous ASSM, `PCTUSED` n'a pas le même rôle (SGBD-1).
+**GAIN** : **non mesuré**. Un PCTFREE adapté réduit les migrations observées ; mesurer migrations et chaînages avant/après.
+**Source** : DBA I 9-13/9-14, 11-12 ; Oracle, physical attributes clause.
 
 ## 3. PL/SQL avancé
 
@@ -61,18 +60,6 @@ FROM (SELECT * FROM order_line WHERE product_id = 42) ol JOIN orders o ON ...
 **Source** : PL/SQL Avancé ch.6.6.
 
 ## 4. Hiérarchies et agrégats
-
-### RC-8 — `CONNECT BY` pour les hiérarchies (Oracle)
-**Problème** : une auto-jointure récursive peut multiplier les lectures.
-**Règle** : `START WITH ... CONNECT BY PRIOR ...` ; ne pas interdire les jointures dans une requête hiérarchique. Documenter racines, cycles et version. Pas de nombre de scans garanti.
-**GAIN** : **non mesuré** ; dépend du plan.
-**Source** : Oracle, Hierarchical Queries.
-
-### RC-9 — Vues matérialisées : éligibilité et coûts à vérifier (Oracle)
-**Problème** : recalculer une agrégation sur un gros volume à chaque requête peut coûter cher.
-**Règle** : vérifier l'éligibilité `REFRESH FAST`, les logs, la fraîcheur et le query rewrite. Comptabiliser le refresh, le stockage et les écritures. Pas de gain « ÷ nombre de lectures » garanti.
-**GAIN** : calcul fait au refresh plutôt qu'à chaque requête — **estimé avec hypothèses**, à mesurer.
-**Source** : b10736 ch.18.
 
 ## 5. Anti-patterns de structure
 
