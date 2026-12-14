@@ -32,17 +32,18 @@ Ne pas affirmer que `YEAR(colonne)` est toujours non indexable : réécritures d
 **Test** : bornes de période, NULL, précision temporelle.
 **Source** : cours LCC (dates/heures) ; IBM SQL Reference.
 
-### DB2-04 — Séparer limitation de résultat et objectif d'accès
-**Règle** : `FETCH FIRST n ROWS ONLY` **limite le résultat** ; `OPTIMIZE FOR n ROWS` ne le limite **pas** — ce sont deux choses différentes, ainsi que l'instruction `FETCH` d'un curseur. Utiliser un ORDER BY déterministe si le choix des premières lignes compte. Ne pas masquer un défaut d'unicité (SQLCODE -811) par une limite arbitraire. Peu de lignes retournées ne signifie pas peu de pages parcourues. Ne pas déclarer LIMIT systématiquement incompatible avec z/OS : IBM documente des syntaxes alternatives, à vérifier sur la cible.
-**GAIN** : comportement attendu conforme. **Non mesuré**.
+### DB2-04 — Limiter le résultat avec `FETCH FIRST`, distinct de l'objectif d'accès
+**Problème** : lire toutes les lignes pour n'en afficher que 20 côté client gaspille CPU, mémoire et réseau, coûteux sur mainframe.
+**Règle** : `FETCH FIRST n ROWS ONLY` **limite le résultat** ; `OPTIMIZE FOR n ROWS` ne le limite **pas** : ce sont deux choses différentes, ainsi que l'instruction `FETCH` d'un curseur. Utiliser un `ORDER BY` déterministe (clé unique en dernier) si le choix des premières lignes compte. Pour parcourir des pages, préférer la reprise après la dernière clé (DB2-05). Ne pas masquer un défaut d'unicité (SQLCODE -811) par une limite arbitraire. Peu de lignes retournées ne signifie pas peu de pages parcourues. Ne pas déclarer LIMIT systématiquement incompatible avec z/OS : IBM documente des syntaxes alternatives, à vérifier sur la cible.
+**GAIN** : volume transféré et tri côté serveur réduits, comportement attendu conforme. **Estimé avec hypothèses**.
 **Test** : résultats avec/sans ex æquo ; lignes lues par l'application ; plan.
 **Source** : IBM, fetching a limited number of rows — https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=selection-fetching-limited-number-rows
 
 ### DB2-05 — Préférer la pagination par clé quand le parcours le permet
-**Règle** : comparer OFFSET profond et reprise après la dernière clé (keyset pagination). Pour une clé composée, reprendre toutes les composantes de l'ordre avec mêmes directions et règles NULL. Prévoir un index adapté **sans le créer automatiquement**. Aucune garantie de temps constant ni de stabilité sous modifications concurrentes : définir la politique si la clé change entre deux pages.
+**Règle** : comparer OFFSET profond et reprise après la dernière clé (keyset pagination) : un `OFFSET` profond lit et écarte toutes les lignes sautées. `OFFSET` exige Db2 12 (niveau de fonctions 500 ou plus) et l'APPLCOMPAT correspondant (DB2-01). Pour une clé composée, reprendre toutes les composantes de l'ordre avec mêmes directions et règles NULL. Prévoir un index adapté **sans le créer automatiquement**. Aucune garantie de temps constant ni de stabilité sous modifications concurrentes : définir la politique si la clé change entre deux pages.
 **GAIN** : évite les grands OFFSET profonds. **Estimé avec hypothèses**.
 **Test** : pages profondes, ex æquo, insertions/suppressions concurrentes, absence de saut sur données figées.
-**Source** : cours LCC (FETCH) — https://www.lacommunauteducobol.com/apprendre/sql/clause-sql-fetch
+**Source** : cours LCC (FETCH) — https://www.lacommunauteducobol.com/apprendre/sql/clause-sql-fetch ; GEN-2.
 
 ### DB2-06 — Concevoir les index pour les accès réels
 **Règle** : examiner colonnes d'égalité, plages, tri, jointures, couverture et charge d'écriture. Ne pas imposer « colonne la plus discriminante d'abord ». Distinguer index cluster, DPSI et NPI ; comparer lecture et maintenance. Un changement de CLUSTER ne réorganise pas gratuitement les données existantes (REORG nécessaire). Vérifier restrictions INCLUDE/UNIQUE/partitionnement selon la version.
@@ -69,7 +70,9 @@ Ne pas affirmer que `YEAR(colonne)` est toujours non indexable : réécritures d
 **Source** : IBM, maintaining data organization and statistics — https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=performance-maintaining-data-organization-statistics
 
 ### DB2-10 — Réduire les préparations répétées du SQL dynamique
-**Règle** : utiliser des marqueurs de paramètres (host variables), des types cohérents et réutiliser les statements préparés quand le contexte le permet. Ne pas reconstruire le texte SQL avec les valeurs de chaque ligne. Ne pas promettre un seul PREPARE à vie : commits, invalidations et options influencent la réutilisation. RELEASE(DEALLOCATE)/KEEPDYNAMIC sont des choix DBA avec compromis ressources/concurrence, pas des réglages universels.
+**Problème** : en SQL **dynamique**, des littéraux différents produisent des textes SQL distincts : chaque texte est préparé à part et le cache d'instructions dynamiques ne les partage pas. Le SQL **statique** est optimisé au BIND et n'est pas concerné.
+**Règle** : utiliser des marqueurs de paramètres (variables hôtes) avec des types cohérents et réutiliser les statements préparés quand le contexte le permet. Ne pas reconstruire le texte SQL avec les valeurs de chaque ligne. Ne pas promettre un seul PREPARE à vie : commits, invalidations et options influencent la réutilisation. Le degré de parallélisme et les options de BIND influencent aussi le plan. RELEASE(DEALLOCATE)/KEEPDYNAMIC sont des choix DBA avec compromis ressources/concurrence, pas des réglages universels.
 **GAIN** : potentiellement moins de préparations répétées. **Non mesuré** par défaut.
 **Test** : compter préparations, exécutions et CPU de préparation ; résultats conservés sur valeurs sélectives et non sélectives.
 **Source** : IBM, keeping prepared statements after commit/rollback — https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=idsp-methods-keeping-prepared-statements-after-point-commit-rollback ; IBM, RELEASE option — https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=locks-choosing-release-option
+

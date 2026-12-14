@@ -5,161 +5,218 @@ Distributed under CeCILL v2.1 license (see LICENSE). Author attribution required
 
 # green-sql 🌱 (English)
 
-> **Lean SQL.** green-sql helps AI agents audit SQL queries, PL/SQL code and
-> database schemas to reduce the resources they use. The corpus comes from
-> Oracle and Merise courses; its recommendations are conditional and must be
-> adapted to the DBMS and its version. The skill preserves business results and
-> distinguishes measured gains from gains still to be verified.
+🇫🇷 [Version française](README.md)
 
-An **Agent Skills** package (Vibe, Claude Code, Codex, and any compatible agent)
-with sourced eco-design rules for the data layer.
+> **Lean SQL.** green-sql is a skill for AI agents (Claude Code, Claude app, Codex, Mistral
+> Vibe and any Agent Skills host). It audits SQL queries, PL/SQL, embedded COBOL
+> SQL and schemas, ranks each issue by real impact and proposes fixes that keep
+> the business result unchanged.
 
 <!-- Stickers / Badges -->
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-CeCILL%20v2.1-blue.svg?style=for-the-badge" alt="Licence CeCILL v2.1"></a>
   <img src="https://img.shields.io/badge/type-Agent%20Skill-8A2BE2.svg?style=for-the-badge" alt="Agent Skill">
   <img src="https://img.shields.io/badge/Green%20IT-Lean%20SQL-00C853.svg?style=for-the-badge" alt="Green IT">
-  <img src="https://img.shields.io/badge/language-English-0055D4.svg?style=for-the-badge" alt="English">
-  <img src="https://img.shields.io/badge/SQL-Oracle%20%2B%20Merise-orange.svg?style=for-the-badge" alt="SQL Oracle + Merise">
-  <img src="https://img.shields.io/badge/agents-Vibe%20%7C%20Claude%20Code%20%7C%20Codex-black.svg?style=for-the-badge" alt="Compatible agents">
+  <img src="https://img.shields.io/badge/language-English%20%7C%20Français-0055D4.svg?style=for-the-badge" alt="English and French">
+  <img src="https://img.shields.io/badge/DBMS-Oracle%20%7C%20PostgreSQL%20%7C%20MySQL%20%7C%20Db2%20z%2FOS-orange.svg?style=for-the-badge" alt="Supported DBMS">
+  <img src="https://img.shields.io/badge/agents-Vibe%20%7C%20Claude%20%7C%20Codex-black.svg?style=for-the-badge" alt="Compatible agents">
   <a href="#author--license"><img src="https://img.shields.io/badge/author-Guillaume%20Gallon%20(gridboy)-green.svg?style=for-the-badge" alt="Author"></a>
 </p>
 
-🇫🇷 [Version française](README.md)
+---
 
-## Why?
+## What the skill does
 
-A poorly written query can use far more resources than a lean one. A useless
-index slows every write. A schema with accidental redundancy wastes storage on
-every read. **green-sql** gives your AI agent sourced rules to detect and fix
-these issues while preserving business results, classifying each gain as
-**measured**, **estimated with assumptions**, or **unmeasured**.
+You give your agent a query, a PL/SQL file, a COBOL program or application code
+that queries a database. The agent:
 
-## Scope and limits
+1. identifies the DBMS, its version, the execution frequency and the volumes;
+2. loads only the relevant rules (Oracle, PostgreSQL, MySQL/MariaDB, SQLite, Db2 for z/OS);
+3. rates each issue **High**, **Medium** or **Low** from
+   `frequency × volume × avoidable cost`;
+4. proposes a semantically equivalent fix (same rows, NULLs, order, atomicity);
+5. classifies each gain **measured**, **estimated with assumptions** or **unmeasured**, and gives the measurement protocol.
 
-The skill covers three DBMS families, **without transposing one engine's rules to another**:
+The audit stays read-only. The agent runs no DML, no DDL, no `TRUNCATE`, no
+mutating benchmark, and invents no figure.
 
-| Family | Folder | Examples |
+## Sample finding
+
+```markdown
+### [High] orders_api.py:42: N+1 query on customer
+- Problem: one customer query per open order (~500 per call, ~20,000 calls/day).
+- DBMS / preconditions: PostgreSQL 16; customer.id primary key; orders.customer_id NOT NULL.
+- Rule: GEN-1, remove N+1 queries.
+- Fix:
+  SELECT o.id, c.name FROM orders o JOIN customer c ON c.id = o.customer_id WHERE o.status = 'open';
+- Semantic check: join on a unique key with a NOT NULL FK, so the same rows.
+- Gain: ~10 M queries/day avoided, estimated with assumptions; measure with pg_stat_statements.
+- Trade-offs / risks: no index added; check the join plan.
+```
+
+The report ends with a summary table sorted by impact, the assumptions, the
+measurement protocol and the list of what was not verified.
+
+## Why the data layer?
+
+A query run on every screen, a write echoed into several indexes or a batch
+rerun every night use CPU, memory, I/O and storage on each run. A small cost
+repeated a million times a day outweighs a large monthly one, so green-sql
+ranks by frequency.
+
+Data kept without limit also takes storage, backups and maintenance. The French
+[RGESN 2024](https://ecoresponsable.numerique.gouv.fr/publications/referentiel-general-ecoconception/)
+covers retention periods.
+
+On the mainframe, COBOL/Db2 applications handle large transactional and batch
+volumes. A row-by-row SQL call or a full batch restart repeats millions of
+times there. Measure frequency, GETPAGE, CPU time and written volumes, not only
+the duration of one query.
+
+Technical debt keeps these costs alive: a query written for a small table, an
+index nobody can explain, a batch without reliable restart. A targeted,
+measured and reversible fix often costs less than a rewrite, because migration
+and parallel running cost resources too.
+
+A drop in response time, GETPAGE or MSU does not measure saved kWh. Compare
+resources per useful outcome and in total.
+
+→ [Guide: SQL, mainframe and technical-debt stakes](skills/green-sql/en/references/why-data-eco-design.md)
+
+## Scope
+
+| Family | Folder | Content |
 |---|---|---|
-| Oracle (historical documentary baseline) | `02`–`06` | PL/SQL, ASSM, tablespaces, `DBMS_STATS`, `CONNECT BY` |
-| Open source | `07-open/` | PostgreSQL (`EXPLAIN ANALYZE`, partial indexes), MySQL/MariaDB (`ANALYZE TABLE`), SQLite (relational properties only) |
-| Mainframe | `08-mainframe/` | Db2 for z/OS (`RUNSTATS`, `PLAN_TABLE`, BIND/host variables, `FETCH FIRST`, APPLCOMPAT, keyset pagination, isolation, packages) + embedded COBOL SQL / CICS / IMS (bounded rowsets, SQLCA, NULL indicators, CICS syncpoint, batch restart, GETPAGE/MIPS metrics) |
+| All engines | `01-essentiel/`, `02-requetes/` | top 25 by impact, N+1, keyset pagination, batched writes, retention, connection pool, cache, sargability, EXISTS, CTE, UNION ALL |
+| Design | `03-conception/` | Merise normalization, indexes, types, primary keys, joins |
+| Oracle | `04-plsql/`, `05-sgbd-oracle/`, `06-avance/` | PL/SQL (`BULK COLLECT`, `FORALL`), `DBMS_XPLAN` plans, statistics, NOLOGGING, partitioning |
+| Open source | `07-open/` | PostgreSQL (`EXPLAIN ANALYZE`, partial indexes), MySQL/MariaDB (`ANALYZE TABLE`, `EXPLAIN ANALYZE`), SQLite |
+| Mainframe | `08-mainframe/` | Db2 for z/OS (RUNSTATS, PLAN_TABLE, APPLCOMPAT, isolation, packages) and embedded COBOL/CICS/IMS SQL (rowsets, SQLCA, syncpoint, batch restart) |
 
-The skill provides **instructions**: it embeds no SQL engine and no automatic connection
-to production. Less resource usage is an intermediate indicator, not a direct measure
-of energy saved.
+The agent transposes no rule from one engine to another. SQL Server has no
+dedicated rules: the agent applies the generic rules and says so. The skill
+holds instructions only, with no SQL engine and no automatic database connection.
 
-## Example
+## Install
 
-```sql
--- ❌ Before: function on the column -> no index, full scan
---    (same projection, same business need: orders of year 2026)
-SELECT id, total_amount, created_at
-FROM orders
-WHERE EXTRACT(YEAR FROM created_at) = 2026;
-
--- ✅ After: sargable half-open interval on the DATE column
-SELECT id, total_amount, created_at
-FROM orders
-WHERE created_at >= DATE '2026-01-01'
-  AND created_at <  DATE '2027-01-01';
-```
-
-**Problem**: `EXTRACT(YEAR FROM created_at)` prevents using an index on `created_at`.
-**Fix**: half-open interval `>= start AND < next year start` (covers all of Dec 31).
-**GAIN**: unmeasured by default — potential reduction in the share of the table read, to be measured (logical reads before/after).
-**Protocol**: same data, same binds, documented repetitions, multiset comparison of results.
-
-## Contents
+**Claude Code, in one command** (plugin):
 
 ```
-skills/green-sql/                  ← single source package
-├── SKILL.md                        ← entry point, audit procedure
-├── 01-essentiel/                   ← ⭐ top 25 rules + audit checklist
-├── 02-requetes/                    ← SQL: basic and advanced
-├── 03-conception/                  ← Merise schema, indexes, physical structure
-├── 04-plsql/                       ← lean PL/SQL, basic and advanced
-├── 05-sgbd-oracle/                 ← DBMS admin + Oracle tuning
-├── 06-avance/                      ← advanced cross-cutting practices
-├── 07-open/                        ← open-source DBMS: PostgreSQL, MySQL/MariaDB, SQLite
-├── 08-mainframe/                   ← mainframe: DB2 for z/OS (RUNSTATS, PLAN_TABLE, MIPS...)
-└── en/                             ← English translation (same rules)
+/plugin install green-sql --marketplace gridboy/green-sql
 ```
 
-### Rule format
-
-```
-### Rule SQL-2 — WITH (CTE) to factorize
-**Problem**: a costly block may be recomputed at each occurrence.
-**Rule**: declare the block in a WITH (may be merged/materialized depending on the plan).
-**Example**: ❌ ... → ✅ WITH agg AS (...) SELECT ...
-**GAIN**: unmeasured by default — proof status stated (measured / estimated / unmeasured).
-**Source**: Advanced SQL V1 4-26 ; Oracle, query transformations
-```
-
-### Flagship rules
-
-| Rule | Gain |
-|---|---|
-| Project only useful columns | less network traffic — **unmeasured** by default |
-| Sargable filters (half-open interval on DATE) | potentially less of the table read |
-| `EXISTS` chosen by semantics and plan | unmeasured — compare plans |
-| Normalized schema (accidental redundancy) | less storage and fewer writes |
-| Bounded `BULK COLLECT` + `FORALL` in PL/SQL | fewer round-trips depending on batch count |
-| Commit boundary per business contract | redo/undo I/O to evaluate, not guaranteed |
-| Partition pruning (Oracle, justified) | only relevant partitions read — to be measured |
-| Targeted indexes, verifiable decisions | write cost included in the audit |
-
-## Quick install per host
-
-From the clone root, the single source package is `skills/green-sql/`.
+Or copy the folder, from the clone root:
 
 ```bash
-# Mistral Vibe
-mkdir -p ~/.vibe/skills && cp -r skills/green-sql ~/.vibe/skills/
-# then in Vibe: /green-sql
+# Claude Code
+mkdir -p ~/.claude/skills && cp -r skills/green-sql ~/.claude/skills/
 
 # Codex (OpenAI)
 mkdir -p ~/.agents/skills && cp -r skills/green-sql ~/.agents/skills/
-# then in Codex: $green-sql
 
-# Claude Code
-mkdir -p ~/.claude/skills && cp -r skills/green-sql ~/.claude/skills/
-# then in Claude: /green-sql
+# Mistral Vibe
+mkdir -p ~/.vibe/skills && cp -r skills/green-sql ~/.vibe/skills/
 ```
 
-- **Existing install**: never silently overwrite — remove the old directory or copy explicitly after checking.
-- **Uninstall**: delete the `green-sql` directory from the host's `skills` folder.
-- **Project-level variants**: some hosts accept project-level skills — see their docs.
+**Claude app (claude.ai, Claude Desktop)**: build the archive, then upload it in
+*Settings > Capabilities > Skills* (code execution must be enabled).
+
+```bash
+bash scripts/package-skill.sh   # writes dist/green-sql.zip
+```
+
+The same archive works with the Claude API (`/v1/skills` endpoint).
+
+- **Update**: delete the old `green-sql` folder before copying. Do not overwrite it unchecked.
+- **Uninstall**: delete the `green-sql` folder from the host's `skills` folder.
+- **Project level**: some hosts accept a per-project skills folder; see their documentation.
 
 ## Usage
 
-1. Load the skill (`/green-sql` in Vibe/Claude, `$green-sql` in Codex)
-2. Show it a SQL / PL/SQL file or a schema to audit
-3. It answers with: **Location → Problem → Preconditions/DBMS → Rule → Fix →
-   Semantic check → Gain and proof status → Trade-offs/risks**
+Invoke the skill (`/green-sql` on Claude Code and Vibe, `$green-sql` on Codex),
+or describe your request: the host loads it when the request concerns SQL
+performance or sobriety.
 
-Suggested first prompt:
-> "Audit this Oracle 19c query. Preserve results and transactions. Give the
-> problems, proposed fixes, and the measurements needed. Do not execute anything
-> on the database."
+Sample requests:
 
-## Validation and compatibility
+> "Audit this Oracle 19c query. Preserve results and transactions. It runs
+> 50,000 times a day. Run nothing on the database."
 
-| Host | Structure | Real test |
+> "Does this Python service issue N+1 queries on PostgreSQL 16? Rank the issues by impact."
+
+> "Review this COBOL batch program on Db2 12: SQL calls, commits, restart."
+
+Give the execution frequency and volumes when you know them: the agent rates
+impact more accurately.
+
+## Package content
+
+```
+skills/green-sql/
+├── SKILL.md            ← entry point: routing, procedure, impact grid, report format (French)
+├── 01-essentiel/       ← index of the 25 essential rules by impact + audit checklist
+├── 02-requetes/        ← generic rules (GEN), basic SQL (SQL) and advanced SQL (SA)
+├── 03-conception/      ← schema (SCH), indexes (IDX), physical structure (RC)
+├── 04-plsql/           ← PL/SQL (PLSQL, PL-A)
+├── 05-sgbd-oracle/     ← Oracle administration (SGBD) and tuning (OR)
+├── 06-avance/          ← advanced practices (PA)
+├── 07-open/            ← PostgreSQL, MySQL/MariaDB, SQLite (OPEN)
+├── 08-mainframe/       ← Db2 for z/OS (MF, DB2) and COBOL/CICS/IMS (COBOL)
+├── references/         ← stakes and technical-debt guide
+└── en/                 ← English translation and guide, same rule IDs
+```
+
+Every rule follows the same format:
+
+```
+### GEN-2 — Keyset pagination rather than deep OFFSET
+**Problem** → **Rule** (preconditions) → **Example** ❌/✅ → **GAIN** + proof status → **Source**
+```
+
+### High-impact rules
+
+| Rule | Typical impact |
+|---|---|
+| GEN-1: remove N+1 queries | N+1 round-trips cut to 1 or a few batches |
+| GEN-2: keyset pagination | rows read per page independent of depth |
+| GEN-6 and PLSQL-1: batched writes | fewer round-trips and executions |
+| RC-3: sargable filters | index access possible instead of a full scan |
+| SQL-5: project useful columns | fewer bytes transferred, above all with LOBs |
+| GEN-7: commit boundary from the business contract | fewer log waits without breaking atomicity |
+| GEN-3: retention and purge | less storage, backup and maintenance |
+
+No gain is guaranteed: the agent measures it or gives the protocol to do so.
+
+## Documentation
+
+| Document | Content |
+|---|---|
+| [`docs/audit-contract.md`](docs/audit-contract.md) | what an audit may and may not do, invariants, prioritization |
+| [`docs/measurement.md`](docs/measurement.md) | estimated and executed plans, before/after protocol, metrics per engine |
+| [`docs/architecture.md`](docs/architecture.md) | package layout, Vibe mirror, host discovery |
+| [`docs/validation.md`](docs/validation.md) | structural checks, evaluation scenarios, test matrix |
+| [`docs/sources.md`](docs/sources.md) | historical sources and dated official references |
+
+Structural check: `bash scripts/validate-structure.sh`.
+
+## Compatibility
+
+| Host | Agent Skills structure | Real run |
 |---|---|---|
-| Mistral Vibe | Agent Skills frontmatter validated | see validation docs |
-| Codex | Agent Skills frontmatter validated | see validation docs |
-| Claude Code | Agent Skills frontmatter validated | see validation docs |
+| Claude Code | validated by the script | see `docs/validation.md` |
+| Claude app, Claude API | `dist/green-sql.zip` archive validated by the script | see `docs/validation.md` |
+| Codex | validated by the script | see `docs/validation.md` |
+| Mistral Vibe | validated by the script | see `docs/validation.md` |
 
-Compatibility concerns the **host** that loads the files; a bare API call to a model
-does not discover a skills folder. Mark "not tested" when no real run was performed.
+The host loads the skill files. Without an uploaded skill (archive or folder),
+a direct API call to a model does not discover it.
 
 ## Sources
 
-Oracle 9i courses (Introduction to SQL, Advanced SQL, PL/SQL, DBA Fundamentals I & II,
-Performance Tuning Guide) and Merise (Supinfo) — historical sources, not redistributed.
-See `docs/` for versioned official references.
+Oracle 9i courses (Introduction to SQL, Advanced SQL, PL/SQL Avancé, DBA
+Fundamentals I & II, Performance Tuning Guide) and Merise (Supinfo), cited but
+not redistributed, plus the official Oracle, PostgreSQL, MySQL, MariaDB and IBM
+documentation. Dated list: [`docs/sources.md`](docs/sources.md).
 
 ## Author & License
 

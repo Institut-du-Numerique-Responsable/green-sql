@@ -22,29 +22,11 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 **GAIN**: depends on hint and context. **Unmeasured** by default.
 **Source**: b10736 ch.18/24.
 
-### OR-3 — Direct-path INSERT: NOLOGGING as a table property, not a magic clause (Oracle)
-**Problem**: a conventional INSERT searches a free block and generates redo.
-**Rule**: for an authorized bulk load: set `ALTER TABLE t NOLOGGING;` **first**, then `INSERT /*+ APPEND */ INTO t SELECT ...;` (the COMMIT belongs to the load contract), then restore the agreed logging policy. Do not write `INSERT /*+ APPEND */ INTO t NOLOGGING SELECT ...` (wrong position). See SGBD-7 for precautions (restore, standby, indexes).
-**GAIN**: redo reduced on eligible operations. **Unmeasured**.
-**Source**: DBA II 19-4/19-5; Oracle, logging_clause.
-
 ### OR-4 — Materialized views: check eligibility and costs (Oracle)
 **Problem**: recomputing a costly aggregate on every query.
 **Rule**: MV with `ENABLE QUERY REWRITE`, `ENABLE VALIDATE` constraints, `REFRESH FAST` + PCT — check FAST refresh eligibility, logs, freshness and query rewrite. Account for refresh, storage and writes.
 **GAIN**: aggregate computed at refresh instead of per query. **Unmeasured**; no guaranteed "÷ number of reads" gain.
 **Source**: b10736 ch.18.
-
-### OR-5 — Statistics + histograms: reasoned collection (`DBMS_STATS`, Oracle)
-**Problem**: without stats, the optimizer guesses cardinality.
-**Rule**: `GATHER_TABLE_STATS(..., method_opt => 'FOR ALL COLUMNS SIZE AUTO', cascade => TRUE)` — examine estimate vs reality, distribution and collection cost. A full scan is not necessarily bad; fresh stats do not guarantee an index.
-**GAIN**: better plans when stats are relevant. **Unmeasured**.
-**Source**: b10736 ch.13/17.
-
-### OR-6 — Read plans: estimates (EXPLAIN PLAN) vs actual execution (Oracle)
-**Problem**: optimizing blindly can make things worse.
-**Rule**: `EXPLAIN PLAN FOR ...; SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);` gives **estimates**. For collected actual cursor statistics: `DBMS_XPLAN.DISPLAY_CURSOR` with the correct `SQL_ID`/child — without collection, no measurement is available. Avoid implicit dependence on AWR/Diagnostics Pack.
-**GAIN**: target the right fix. **Estimated** (EXPLAIN PLAN) or **measured** (runtime stats) depending on collection.
-**Source**: b10736 18-65; Oracle, DBMS_XPLAN.
 
 ### OR-7 — Bind variables: reduce duplicated SQL texts (Oracle)
 **Problem**: `WHERE empno = 100` then `= 200` = different SQL texts = repeated parses.
@@ -70,8 +52,3 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 **GAIN**: quick estimate without a full collect, when justified. **Unmeasured**.
 **Source**: b10736 24-88.
 
-### OR-11 — `NOLOGGING` on a staging table, authorized scenario (Oracle)
-**Problem**: redo slows staging batches.
-**Rule**: `ALTER TABLE staging NOLOGGING;` before the batch, direct-path load, then set `LOGGING` back. The COMMIT belongs to the load contract. Switching back to LOGGING does not recreate missing redo: plan backup or rebuild per the recovery policy.
-**GAIN**: redo reduced during the authorized window. **Unmeasured**.
-**Source**: DBA II ch.19.

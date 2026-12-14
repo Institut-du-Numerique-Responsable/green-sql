@@ -1,52 +1,76 @@
 # green-sql 🌱
 
-Eco-design skill for the data layer: **less CPU, less I/O, less memory, less storage**.
-Recommendations are conditional on the DBMS and its version; gains are classified
-measured / estimated / unmeasured.
+Skill d'écoconception de la couche données : moins de CPU, d'I/O, de mémoire et
+de stockage, à résultat métier identique. Les recommandations dépendent du SGBD
+et de sa version ; chaque gain est classé mesuré, estimé avec hypothèses ou non
+mesuré.
 
-## Author
+🇬🇧 English: [`en/README.md`](en/README.md)
 
-**Guillaume Gallon (gridboy)** — guillaume.gallon@gmail.com
+## Utilisation
 
-## License
+L'hôte (Claude Code, Codex, Mistral Vibe) charge `SKILL.md`. Ce fichier indique à
+l'agent quels fichiers de règles lire selon la situation, comment classer chaque
+problème par impact (`fréquence × volume × coût évitable`) et quel rapport rendre.
 
-Distributed under the **CeCILL v2.1 license** (see the `LICENSE` file at the
-repository root). See the repository root for the full license text and
-copyright notices.
+Exemple de demande :
 
-## Tree
+> « Audite cette requête PostgreSQL 16, exécutée 50 000 fois par jour.
+> Classe les problèmes par impact. N'exécute rien sur la base. »
+
+L'audit reste en lecture seule : aucun DML, DDL ou benchmark mutateur.
+
+## Pourquoi la couche données ?
+
+Les requêtes répétées, les copies conservées et les batchs consomment CPU,
+mémoire, I/O et stockage à chaque exécution. La dette technique peut amplifier
+ces coûts ou empêcher de les corriger en sécurité, y compris dans les
+applications COBOL/Db2. Mesure les ressources par service rendu et au total :
+une accélération ne prouve pas une économie d'énergie.
+
+→ [Guide SQL, mainframe et dette technique](references/pourquoi-ecoconcevoir-les-donnees.md)
+
+## Arborescence
 
 ```
 green-sql/
-├── SKILL.md                  ← entry point
-├── README.md                 ← this file
-├── 01-essentiel/             ← ⭐ top 25 rules + audit checklist
-├── 02-requetes/              ← SQL: basic and advanced
-├── 03-conception/            ← Merise schema, indexes, physical structure
-├── 04-plsql/                 ← lean PL/SQL, basic and advanced
-├── 05-sgbd-oracle/           ← DBMS admin + Oracle tuning
-├── 06-avance/                ← advanced cross-cutting practices
-├── 07-open/                  ← SGBD open source (PostgreSQL, MySQL/MariaDB, SQLite)
-├── 08-mainframe/             ← mainframe (DB2 for z/OS)
-└── en/                       ← English version (same rules, plain guide in en/SKILL.md)
+├── SKILL.md            ← point d'entrée : routage, procédure, grille d'impact, format du rapport
+├── README.md           ← ce fichier
+├── 01-essentiel/       ← index des 25 règles essentielles par impact + checklist d'audit
+├── 02-requetes/        ← règles génériques tous moteurs (GEN), SQL de base et avancé
+├── 03-conception/      ← schéma Merise, index, structure physique
+├── 04-plsql/           ← PL/SQL de base et avancé
+├── 05-sgbd-oracle/     ← administration et optimisation Oracle
+├── 06-avance/          ← pratiques avancées
+├── 07-open/            ← PostgreSQL, MySQL/MariaDB, SQLite
+├── 08-mainframe/       ← Db2 for z/OS, COBOL/CICS/IMS
+├── references/         ← guide des enjeux et de la dette technique
+└── en/                 ← version anglaise (mêmes règles, guide en/SKILL.md)
 ```
 
-Each rule: **Problem → Rule → Example ❌→✅ → GAIN with proof status → Source**.
+Chaque règle : **Problème → Règle → Exemple ❌/✅ → GAIN et statut de preuve → Source**.
 
-## Install
+## Installation
 
-From the repository root:
+Depuis la racine du dépôt :
 
 ```bash
-# Mistral Vibe
-mkdir -p ~/.vibe/skills && cp -r skills/green-sql ~/.vibe/skills/
+# Claude Code
+mkdir -p ~/.claude/skills && cp -r skills/green-sql ~/.claude/skills/
 
 # Codex (OpenAI)
 mkdir -p ~/.agents/skills && cp -r skills/green-sql ~/.agents/skills/
 
-# Claude Code
-mkdir -p ~/.claude/skills && cp -r skills/green-sql ~/.claude/skills/
+# Mistral Vibe
+mkdir -p ~/.vibe/skills && cp -r skills/green-sql ~/.vibe/skills/
 ```
 
-Never silently overwrite an existing installation. Uninstall by deleting the
-`green-sql` directory from the host's `skills` folder.
+N'écrase pas une installation existante sans vérifier. Pour désinstaller,
+supprime le dossier `green-sql` du dossier `skills` de l'hôte.
+
+## Auteur et licence
+
+**Guillaume Gallon (gridboy)** — guillaume.gallon@gmail.com
+
+Licence **CeCILL v2.1**. Les fichiers `LICENSE` et `NOTICE` de ce dossier
+contiennent le texte de la licence et les mentions de droits.

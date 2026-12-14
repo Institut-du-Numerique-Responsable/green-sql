@@ -8,7 +8,7 @@ These rules concern **open-source** engines; do not transpose Oracle recommendat
 
 ### OPEN-1 — Read the actually executed plan, not just estimates (PostgreSQL)
 **Problem**: plain `EXPLAIN` gives estimates; optimizing on estimates can make things worse.
-**Rule**: use `EXPLAIN (ANALYZE, BUFFERS)` in an **authorized test environment** — `ANALYZE` really executes the query (a SELECT may call functions with side effects). Compare loops, blocks read (shared hit/read) and actual time.
+**Rule**: use `EXPLAIN (ANALYZE, BUFFERS)` in an **authorized test environment** — `ANALYZE` really executes the query (a SELECT may call functions with side effects; for DML, wrap it in `BEGIN; ... ROLLBACK;`). Compare loops, blocks read (shared hit/read) and actual time.
 **GAIN**: **measured** if run on real data with a before/after protocol; otherwise unmeasured.
 **Source**: PostgreSQL, EXPLAIN — https://www.postgresql.org/docs/current/sql-explain.html
 
@@ -17,28 +17,17 @@ These rules concern **open-source** engines; do not transpose Oracle recommendat
 **Rule**: create a **partial** index (`CREATE INDEX ... WHERE <frequent predicate>`) or a covering one (`INCLUDE (...)`) when the predicate is stable. Check that the query actually matches the partial predicate.
 **Example**:
 ```sql
--- ✅ CREATE INDEX idx_orders_2026 ON orders (created_at) WHERE created_at >= DATE '2026-01-01';
+-- ✅ CREATE INDEX idx_orders_pending ON orders (created_at) WHERE status = 'pending';
+--    serves: SELECT ... FROM orders WHERE status = 'pending' ORDER BY created_at;
 ```
 **GAIN**: smaller index = less storage, writes and index reads. **Estimated with assumptions**.
 **Source**: PostgreSQL, partial indexes and INCLUDE — https://www.postgresql.org/docs/current/indexes-partial.html
 
 ### OPEN-3 — `EXPLAIN ANALYZE` and fresh statistics (MySQL/MariaDB)
 **Problem**: stale statistics → bad plan choice (full scan instead of index).
-**Rule**: `ANALYZE TABLE t;` after significant bulk loads; read the plan with `EXPLAIN FORMAT=JSON` (MySQL 8) or classic `EXPLAIN`. Do not run blind global collects.
+**Rule**: `ANALYZE TABLE t;` after significant bulk loads; read the estimated plan with `EXPLAIN FORMAT=JSON` (MySQL 8) and the executed plan with `EXPLAIN ANALYZE` (MySQL ≥ 8.0.18) or `ANALYZE <statement>` (MariaDB), on an authorized test environment: both run the statement. Do not run blind global collects.
 **GAIN**: better plan when stats reflect reality. **Unmeasured** by default.
 **Source**: MySQL/MariaDB, ANALYZE TABLE — https://dev.mysql.com/doc/refman/8.0/en/analyze-table.html
-
-### OPEN-4 — Types and storage: stay factual (all open-source engines)
-**Problem**: claiming a type "saves N bytes" without considering the engine is wrong.
-**Rule**: size types to the business domain (e.g. `VARCHAR(50)` rather than `TEXT` when 50 is enough), but measure the real effect: depending on the engine, storage may be variable-length, compressed, or off-row (PostgreSQL TOAST).
-**GAIN**: **unmeasured** by default — no declared reduction is an automatic physical saving.
-**Source**: each engine's official documentation (PostgreSQL TOAST, MySQL storage engines).
-
-### OPEN-5 — Transactions: boundary per business contract (all engines)
-**Problem**: one COMMIT per row = log I/O each iteration; one giant transaction = huge log/undo.
-**Rule**: choose the commit boundary from the business need (atomicity, recovery, idempotence), never from a fixed number. In PostgreSQL, long transactions also delay vacuum cleanup.
-**GAIN**: **unmeasured**; depends on the transactional contract and the engine.
-**Source**: PostgreSQL, VACUUM and transaction management — https://www.postgresql.org/docs/current/sql-vacuum.html
 
 ### OPEN-6 — Set-based statements and CTEs (all open-source engines)
 **Problem**: processing row by row in the application multiplies round-trips.

@@ -4,16 +4,18 @@ Format: **Problem → Rule → Example (❌→✅) → GAIN (with proof status) 
 
 ---
 
-### Rule SQL-1 — Test existence with `EXISTS`, per semantics and plan
-**Problem**: the choice between `IN`, `EXISTS` and correlated subquery depends on semantics (NULL) and the optimizer's chosen plan, not a universal hierarchy.
-**Rule**: for a pure existence test, `EXISTS (SELECT 1 ...)` is a good candidate, but compare plans; `IN` and `EXISTS` may become the same semi-join. Qualify columns and compare equivalent expressions on both sides of the filter.
+### Rule SQL-1 — Test existence with `EXISTS`, based on semantics and plan
+**Problem**: the choice between `IN`, `EXISTS` and a correlated subquery depends on semantics (NULL) and on the plan the optimizer picks, not on a universal hierarchy. `NOT IN` and `NOT EXISTS` are not equivalent: if the subquery returns a NULL, `NOT IN` returns no rows.
+**Rule**: for a pure existence test, `EXISTS (SELECT 1 ...)` is a good candidate, but compare plans; `IN` and `EXISTS` can become the same semi-join. Qualify columns and compare equivalent expressions on both sides of the filter. Before rewriting `NOT IN` as `NOT EXISTS`, prove that the subquery column is `NOT NULL`.
 **Example**:
 ```sql
--- ❌ WHERE e.id IN (SELECT id FROM dept)          -- different keys on both sides
+-- Two equivalent forms (same key on both sides): compare their plans.
+-- ✅ WHERE e.dept_id IN (SELECT d.id FROM dept d)
 -- ✅ WHERE EXISTS (SELECT 1 FROM dept d WHERE d.id = e.dept_id)
+-- ⚠ Comparing e.id to dept.id would be a key bug, not an optimization.
 ```
-**GAIN**: **unmeasured**. `EXISTS` may stop at the first match; `SELECT 1` expresses intent, not a guaranteed gain.
-**Source**: Oracle, query transformations.
+**GAIN**: **unmeasured**. `EXISTS` can stop at the first match; `SELECT 1` expresses intent, not a guaranteed gain.
+**Source**: Advanced SQL V1 ch.4; Oracle, query transformations.
 
 ### Rule SQL-2 — `WITH` (CTE) to factorize, no guarantee of single evaluation
 **Problem**: a costly block may be recomputed at each occurrence if inlined.
@@ -42,16 +44,21 @@ Format: **Problem → Rule → Example (❌→✅) → GAIN (with proof status) 
 **Source**: SQL Avancé ch.3; Oracle, query transformations.
 
 ### Rule SQL-4 — `UNION ALL` when multiplicity is acceptable
-**Problem**: `UNION` deduplicates the whole result (sort or hash).
-**Rule**: use `UNION ALL` if duplicates are impossible or acceptable. `UNION`, `UNION ALL`, `INTERSECT` and `MINUS` do not share semantics.
-**GAIN**: removes a full deduplication. **Estimated with assumptions**.
-**Source**: SQL Avancé ch.4.2.
+**Problem**: `UNION` deduplicates the whole result (by sort or hash), even when duplicates are impossible.
+**Rule**: use `UNION ALL` if duplicates are impossible or acceptable. `UNION`, `UNION ALL`, `INTERSECT` and `MINUS`/`EXCEPT` do not have the same semantics: change the operator only if the requested multiplicity allows it. `ORDER BY` appears once, at the end of the compound query.
+**GAIN**: removal of a full deduplication. **Estimated with assumptions** depending on volume and the chosen algorithm.
+**Source**: Advanced SQL ch.4.2, 4.5.1.
 
 ### Rule SQL-5 — Project useful columns (no absolute ban on `SELECT *`)
-**Problem**: `SELECT *` reads all columns, including BLOB/CLOB/JSON, even unused ones.
-**Rule**: select only the columns actually used — `SELECT *` may remain intentional (e.g. `EXISTS (SELECT * ...)`). Distinguish network bytes, client decoding and physical block reads.
-**GAIN**: **unmeasured by default**. Projection reduces bytes transferred; blocks read may stay the same.
-**Source**: fundamental principle.
+**Problem**: reading every column, including unneeded BLOB/CLOB/JSON, increases network transfer and client decoding.
+**Rule**: list the columns the application uses. `SELECT *` may stay intentional (e.g. `EXISTS (SELECT * ...)`): do not ban it on principle. Distinguish network bytes, client decoding and block reads. Column order in the table does not guarantee avoiding a block read or a LOB load: in-row/out-of-row storage and trailing NULLs decide. Split a table only on proof of benefit, join cost included.
+**Example**:
+```sql
+-- ❌ SELECT * FROM orders;  -- also loads raw_payload, internal_notes...
+-- ✅ SELECT id, status, total_amount, created_at FROM orders;
+```
+**GAIN**: **unmeasured by default**. Projection reduces the bytes sent if the application does not read the removed columns; the number of blocks read may stay the same. Measure network bytes and logical reads before/after.
+**Source**: core principle; DBA I 9-11/11-12 (block contents).
 
 ### Rule SQL-6 — Filter early: `WHERE` before `HAVING`
 **Problem**: `HAVING` filters after aggregation (on groups), `WHERE` filters before (on rows).
@@ -61,9 +68,10 @@ Format: **Problem → Rule → Example (❌→✅) → GAIN (with proof status) 
 
 ### Rule SQL-7 — Window functions instead of self-joins, checking the cost
 **Problem**: computing a per-department average via correlated subquery may cost N executions.
-**Rule**: use `OVER (PARTITION BY ...)` for window calculations — but a window may sort and spill to temp. Check semantics (NULL department: a subquery `e2.deptno = e.deptno` does not find NULLs, while `PARTITION BY deptno` groups them — check `NOT NULL` or adapt).
+**Rule**: use window functions (`RANK()`, `AVG()`, `LAG()`, `LEAD()` with `OVER (PARTITION BY ... ORDER BY ...)`) for ranks, averages and comparisons between rows — but a window may sort and spill to temp. Check semantics (NULL department: a subquery `e2.deptno = e.deptno` does not find NULLs, while `PARTITION BY deptno` groups them — check `NOT NULL` or adapt).
 **Example**:
 ```sql
+-- ❌ SELECT e.*, (SELECT AVG(sal) FROM emp e2 WHERE e2.deptno = e.deptno) FROM emp e;
 -- ✅ SELECT e.*, AVG(sal) OVER (PARTITION BY deptno) FROM emp e;
 ```
 **GAIN**: potentially 1 pass instead of N. **Unmeasured**; the window sort has a cost.
@@ -75,14 +83,14 @@ Format: **Problem → Rule → Example (❌→✅) → GAIN (with proof status) 
 **GAIN**: potentially 1 scan of the source instead of 2. **Unmeasured** by default.
 **Source**: advanced SQL principle; Oracle, MERGE.
 
-### Rule SQL-9 — Multitable INSERT instead of several INSERT...SELECT
+### Rule SQL-9 — Multitable INSERT rather than several INSERT...SELECT (Oracle)
 **Problem**: N `INSERT...SELECT` on the same source = N potential reads of the source.
-**Rule**: use `INSERT ALL ... SELECT` (single read of the source). Can be parallelized and direct-path.
-**GAIN**: N source scans → potentially 1. **Estimated with assumptions**.
+**Rule**: use `INSERT ALL ... SELECT` (Oracle syntax) to read the source once. The load can run in parallel and direct-path. On another engine, look for the equivalent (PostgreSQL data-modifying CTE) or measure the cost of repeated reads.
+**GAIN**: N scans of the source → potentially 1. **Estimated with assumptions** depending on the plan.
 **Source**: Advanced SQL V1 6-4.
 
 ### Rule SQL-10 — Justified `ORDER BY`, preserving business order and stable pagination
 **Problem**: a sort on a large table without a suitable index can spill to disk.
-**Rule**: keep `ORDER BY` only when the order is required; create an index on the sort key if frequent. A `UNION` deduplication may use sort or hash — do not conclude that every `ORDER BY` is a mere cost to remove.
+**Rule**: keep `ORDER BY` only when the order is required; consider an index on the sort key if the sort is frequent, write cost included (see IDX-2). A `UNION` deduplication may use sort or hash — do not conclude that every `ORDER BY` is a mere cost to remove.
 **GAIN**: removing an external SORT saves temp I/O. **Estimated with assumptions**.
 **Source**: principle, confirmed by EXPLAIN PLAN (SORT ORDER BY operation).

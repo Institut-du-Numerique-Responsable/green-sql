@@ -8,7 +8,7 @@ Oracle (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`) vers ces moteurs, ni l'inverse
 
 ### OPEN-1 — Lire le plan réellement exécuté, pas seulement estimé (PostgreSQL)
 **Problème** : `EXPLAIN` seul donne des estimations ; optimiser sur des estimations peut aggraver les perfs.
-**Règle** : utiliser `EXPLAIN (ANALYZE, BUFFERS)` sur un environnement de **test autorisé** — `ANALYZE` exécute réellement la requête (une SELECT peut appeler des fonctions à effets de bord). Comparer boucles, blocs lus (shared hit/read) et temps réel.
+**Règle** : utiliser `EXPLAIN (ANALYZE, BUFFERS)` sur un environnement de **test autorisé** — `ANALYZE` exécute réellement la requête (une SELECT peut appeler des fonctions à effets de bord ; pour un DML, encadrer par `BEGIN; ... ROLLBACK;`). Comparer boucles, blocs lus (shared hit/read) et temps réel.
 **GAIN** : **mesuré** si exécuté sur données réelles avec protocole avant/après ; sinon non mesuré.
 **Source** : PostgreSQL, EXPLAIN — https://www.postgresql.org/docs/current/sql-explain.html
 
@@ -17,28 +17,17 @@ Oracle (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`) vers ces moteurs, ni l'inverse
 **Règle** : créer un index **partiel** (`CREATE INDEX ... WHERE <prédicat fréquent>`) ou couvrant (`INCLUDE (...)`) quand le prédicat est stable. Vérifier que la requête correspond bien au prédicat partiel.
 **Exemple** :
 ```sql
--- ✅ CREATE INDEX idx_orders_2026 ON orders (created_at) WHERE created_at >= DATE '2026-01-01';
+-- ✅ CREATE INDEX idx_orders_pending ON orders (created_at) WHERE status = 'pending';
+--    sert : SELECT ... FROM orders WHERE status = 'pending' ORDER BY created_at;
 ```
 **GAIN** : index plus petit = moins de stockage, écritures et lectures d'index. **Estimé avec hypothèses**.
 **Source** : PostgreSQL, index partiels et INCLUDE — https://www.postgresql.org/docs/current/indexes-partial.html
 
 ### OPEN-3 — `EXPLAIN ANALYZE` et statistiques à jour (MySQL/MariaDB)
 **Problème** : statistiques obsolètes → mauvais choix de plan (full scan au lieu d'index).
-**Règle** : `ANALYZE TABLE t;` après des chargements massifs significatifs ; lire le plan avec `EXPLAIN FORMAT=JSON` (MySQL 8) ou `EXPLAIN` classique. Ne pas lancer de collecte globale aveugle.
+**Règle** : `ANALYZE TABLE t;` après des chargements massifs significatifs ; lire le plan estimé avec `EXPLAIN FORMAT=JSON` (MySQL 8) et le plan exécuté avec `EXPLAIN ANALYZE` (MySQL ≥ 8.0.18) ou `ANALYZE <requête>` (MariaDB), sur un environnement de test autorisé : les deux exécutent la requête. Ne pas lancer de collecte globale aveugle.
 **GAIN** : meilleur plan quand les stats reflètent la réalité. **Non mesuré** par défaut.
 **Source** : MySQL/MariaDB, ANALYZE TABLE — https://dev.mysql.com/doc/refman/8.0/en/analyze-table.html
-
-### OPEN-4 — Types et stockage : rester factuel (tous moteurs open source)
-**Problème** : affirmer qu'un type "économise N octets" sans tenir compte du moteur est faux.
-**Règle** : dimensionner les types au domaine métier (ex. `VARCHAR(50)` plutôt que `TEXT` quand 50 suffit), mais mesurer l'effet réel : selon le moteur, le stockage peut être variable, compressé, ou hors-ligne (TOAST côté PostgreSQL).
-**GAIN** : **non mesuré** par défaut — aucune réduction déclarée n'est une économie physique automatique.
-**Source** : documentation officielle de chaque moteur (PostgreSQL TOAST, MySQL storage engine).
-
-### OPEN-5 — Transactions : frontière selon le contrat métier (tous moteurs)
-**Problème** : un COMMIT par ligne = I/O de journalisation à chaque itération ; une transaction géante = journal/undo énorme.
-**Règle** : choisir la frontière de commit d'après le besoin métier (atomicité, reprise, idempotence), jamais d'après un nombre fixe. En PostgreSQL, les transactions longues créent aussi du nettoyage de vacuum différé.
-**GAIN** : **non mesuré** ; dépend du contrat transactionnel et du moteur.
-**Source** : PostgreSQL, VACUUM et gestion des transactions — https://www.postgresql.org/docs/current/sql-vacuum.html
 
 ### OPEN-6 — Requêtes ensemblistes et CTE (tous moteurs open source)
 **Problème** : traiter ligne par ligne côté applicatif multiplie les allers-retours.

@@ -48,7 +48,7 @@ Format : **Problème → Règle → Exemple → GAIN (avec statut de preuve) →
 
 ### Règle IDX-7 — Index couvrant, en intégrant le coût en écriture
 **Problème** : lire la table en plus de l'index = accès index + table par ligne.
-**Règle** : inclure dans l'index les colonnes nécessaires à la requête (index-only scan) — un accès couvrant ne vaut pas systématiquement « 2 I/O → 1 ». Intégrer le coût en écriture et en stockage. Dans un B-tree Oracle `(deptno, sal)`, les lignes où **toutes** les clés sont NULL peuvent manquer de l'index : ne pas garantir un index-only scan sans plan ni contraintes adaptées.
+**Règle** : inclure dans l'index les colonnes nécessaires à la requête (index-only scan) — un accès couvrant ne vaut pas systématiquement « 2 I/O → 1 ». Intégrer le coût en écriture et en stockage. Dans un B-tree Oracle `(deptno, sal)`, les lignes où **toutes** les clés sont NULL sont absentes de l'index : ne pas garantir un index-only scan sans plan ni contraintes adaptées.
 **Exemple** :
 ```sql
 -- ✅ CREATE INDEX idx_emp_dept_sal ON emp(deptno, sal);

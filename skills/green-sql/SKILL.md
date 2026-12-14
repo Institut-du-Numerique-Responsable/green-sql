@@ -1,16 +1,19 @@
 ---
 name: green-sql
 description: >
-  Load this skill to audit, fix and optimize SQL queries, PL/SQL code and
-  database schemas for lower resource footprint (sobriety / green IT).
-  Use it when the user asks to optimize SQL performance, review a database
-  schema, reduce the resource footprint of a SGBD, apply eco-design rules to
-  the data layer, or mentions green/sobriety concerns about SQL/PL/SQL/DB
-  code. Sourced rules from Oracle 9i courses and Merise, with conditional
-  recommendations and measured/estimated/unmeasured gains. Auteur :
-  Guillaume Gallon (gridboy), licence CeCILL v2.1.
+  Audit, fix and optimize SQL queries, PL/SQL code, database schemas and
+  embedded SQL for a lower resource footprint (CPU, I/O, memory, storage).
+  Use when the user asks to optimize a slow query, review a schema or
+  indexes, read an execution plan (EXPLAIN, PLAN_TABLE), fix N+1 queries,
+  pagination, row-by-row loops, commits or data retention, or applies
+  eco-design / green IT / sobriété rules to the data layer. Covers Oracle
+  (SQL, PL/SQL, administration), PostgreSQL, MySQL/MariaDB, SQLite, and
+  Db2 for z/OS with COBOL/CICS/IMS. Recommendations are conditional on the
+  engine and version; gains are classified measured, estimated or unmeasured.
+  Also triggers on French requests: requête lente, optimiser une requête,
+  plan d'exécution, index, écoconception, sobriété numérique.
 license: CeCILL-2.1
-compatibility: Agent Skills standard (Vibe, Claude Code, Codex, OpenCode, Cursor)
+compatibility: Agent Skills standard (Mistral Vibe, Claude Code, Claude app and API, Codex, OpenCode, Cursor)
 metadata:
   display-name: "Green SQL — SQL sobre & performant"
   short-description: "Des requêtes et des schémas qui consomment moins de ressources"
@@ -19,122 +22,126 @@ metadata:
 
 # Green SQL — SQL sobre & performant
 
-> **Auteur** : Guillaume Gallon (gridboy)
-> 
-guillaume.gallon@gmail.com
+> **Auteur** : Guillaume Gallon (gridboy) — guillaume.gallon@gmail.com
 > **Licence** : CeCILL v2.1 (libre, avec obligation de citation de l'auteur)
-> Voir `LICENSE` à la racine du dépôt.
+> Voir `LICENSE` dans ce dossier.
 
-🇬🇧 **English version**: `en/SKILL.md` and `en/` folders (full translation).
+🇬🇧 **English version**: `en/SKILL.md` and the `en/` tree (full translation).
+Répondre dans la langue de l'utilisateur ; les règles EN et FR sont identiques.
 
 ## Mission
 
-Aider les agents IA à auditer des requêtes SQL, du PL/SQL et des schémas de
-bases de données pour réduire les ressources mobilisées. Le corpus provient
-de cours Oracle et Merise ; ses recommandations sont **conditionnelles** et
-doivent être adaptées au SGBD et à sa version. Le skill **préserve les
-résultats métier** et distingue les gains **mesurés** des gains **à vérifier**.
+Auditer et corriger des requêtes SQL, du PL/SQL, du SQL embarqué et des
+schémas pour réduire les ressources consommées (CPU, I/O, mémoire, réseau,
+stockage), **sans changer le résultat métier**. Chaque recommandation dépend du
+SGBD et de sa version. Chaque gain est classé **mesuré**, **estimé avec
+hypothèses** ou **non mesuré** ; aucun chiffre inventé.
 
-Moins de ressources mobilisées est un indicateur intermédiaire, pas une
-mesure directe d'énergie économisée : ne jamais convertir des octets ou des
-millisecondes en kWh/CO₂ sans modèle et hypothèses explicités.
+Moins de ressources est un indicateur intermédiaire : ne jamais convertir des
+octets, des millisecondes ou des MIPS en kWh/CO₂ sans modèle explicite.
 
-## Arborescence (ordre de lecture conseillé)
+## 1. Quoi lire (charger seulement les fichiers utiles)
+
+| Situation | Fichiers à lire |
+|---|---|
+| Requête lente ou revue de requêtes, tout moteur | `01-essentiel/regles-essentielles.md`, `02-requetes/regles-generiques.md`, `02-requetes/regles-sql.md` |
+| … sur PostgreSQL, MySQL/MariaDB, SQLite | + `07-open/regles-open.md` |
+| … sur Oracle | + `05-sgbd-oracle/regles-optimisation-oracle.md` |
+| Code applicatif ou ORM qui interroge la base | `02-requetes/regles-generiques.md` (N+1, lots, pagination, pool, cache) |
+| Agrégats, fonctions analytiques, hiérarchies | `02-requetes/regles-sql-avance.md`, `06-avance/pratiques-avancees.md` |
+| Schéma, DDL, index | `03-conception/regles-schema.md`, `03-conception/regles-index.md`, `03-conception/regles-complexes.md` |
+| PL/SQL | `04-plsql/regles-plsql.md`, `04-plsql/regles-plsql-avance.md` |
+| Administration Oracle (tablespaces, statistiques, NOLOGGING, partitionnement) | `05-sgbd-oracle/regles-sgbd.md`, `06-avance/pratiques-avancees.md` |
+| Db2 for z/OS, COBOL, CICS, IMS | `08-mainframe/*` uniquement (jamais 04–06) |
+| SQL Server | règles génériques seulement ; signaler l'absence de règles dédiées |
+| Expliquer les enjeux, prioriser une dette technique | `references/pourquoi-ecoconcevoir-les-donnees.md` |
+| Audit complet | les fichiers ci-dessus, puis `01-essentiel/checklist-audit.md` pour vérifier la couverture |
+
+Les règles marquées `[Oracle]`, les dossiers 04–06 et les règles `OR-`, `SGBD-`,
+`PL-`, `PLSQL-` ne valent que pour Oracle. Ne transposer aucune recommandation
+d'un moteur à l'autre (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`, RUNSTATS…).
+
+## 2. Procédure d'audit
+
+1. **Contexte** : SGBD et version, OLTP ou analytique, résultat métier à
+   préserver, fréquence d'exécution et volumes. Demander seulement ce qui
+   bloque ; sinon poursuivre avec des hypothèses annoncées.
+2. **Repérer** les problèmes avec les fichiers de la section 1.
+3. **Classer l'impact** de chaque problème (section 3) et trier.
+4. **Corriger** : code sémantiquement équivalent (lignes, multiplicité, NULL,
+   types, bornes temporelles, ordre, atomicité).
+5. **Vérifier** : protocole de mesure avant/après, et preuve sémantique.
+6. **Rendre** le rapport au format de la section 4.
+
+Si le code ne présente aucun problème notable, le dire. Ne pas fabriquer de
+constat pour remplir la checklist.
+
+## 3. Prioriser par impact réel
+
+**Impact = fréquence d'exécution × volume touché × coût évitable par exécution.**
+Un petit gain sur une requête exécutée un million de fois par jour pèse plus
+qu'un grand gain sur un traitement mensuel. Fréquence inconnue : l'estimer
+depuis le code (boucle, endpoint, batch) ou la demander, et l'écrire.
+
+| Niveau | Critère | Exemples typiques |
+|---|---|---|
+| **Haut** | travail répété par ligne ou par appel sur un chemin fréquent ; lecture massive inutile sur un chemin fréquent | N+1, boucle ligne à ligne, COMMIT par ligne, prédicat non sargable sur grosse table, OFFSET profond, `SELECT *` ramenant des LOB |
+| **Moyen** | coût récurrent sur un traitement moins fréquent ; stockage qui croît sans limite | index redondant sur table très écrite, `UNION` inutile sur gros volume, absence de rétention, tri externe en batch |
+| **Bas** | gain ponctuel, réglage physique ou administratif sans mesure du problème | PCTFREE, ASSM, INITRANS, types surdimensionnés, tablespaces |
+
+Ordre de traitement : Haut d'abord. Un réglage **Bas** ne passe en tête que si
+une mesure montre le problème (chaînage observé, contention ITL…).
+
+## 4. Format du rapport
+
+Pour chaque constat, trié par impact :
+
+```markdown
+### [Haut] orders_api.py:42 — requête N+1 sur customer
+- **Problème** : une requête `customer` par commande ouverte (~500 commandes par appel, ~20 000 appels/jour).
+- **SGBD / préconditions** : PostgreSQL 16 ; `customer.id` clé primaire ; `orders.customer_id` NOT NULL.
+- **Règle** : GEN-1 — Supprimer les requêtes N+1.
+- **Correction** :
+  SELECT o.id, c.name FROM orders o JOIN customer c ON c.id = o.customer_id WHERE o.status = 'open';
+- **Vérification sémantique** : jointure sur clé unique et FK NOT NULL : mêmes lignes. Sinon LEFT JOIN.
+- **Gain** : ~10 M requêtes/jour évitées — estimé avec hypothèses (volumes déclarés) ; mesurer avec pg_stat_statements.
+- **Compromis / risques** : aucun index ajouté ; vérifier le plan de la jointure.
+```
+
+Terminer par : tableau récapitulatif (constat, impact, règle, statut de preuve),
+hypothèses retenues, protocole de mesure, et ce qui n'a pas été vérifié.
+
+## 5. Garde-fous (non négociables)
+
+- **Un audit est une lecture et une proposition.** Aucun DML, DDL, changement
+  de journalisation, suppression d'index, REBIND ou collecte coûteuse sur une
+  production. Jamais de TRUNCATE, DROP, NOLOGGING ou benchmark mutateur pendant
+  un audit.
+- `EXPLAIN ANALYZE` (PostgreSQL, MySQL) exécute la requête : environnement de
+  test autorisé uniquement ; pour un DML, `BEGIN; … ROLLBACK;`.
+- Ne jamais prétendre avoir exécuté un plan ou mesuré un gain sans l'avoir
+  fait. Sans accès à une base, fournir le protocole et annoncer cette limite.
+- Un coût estimé de l'optimiseur n'est pas une mesure. Distinguer latence, CPU,
+  lectures logiques/physiques, écritures, réseau, mémoire, stockage.
+- Préserver les instantanés métier volontaires (prix facturé, nom à date) :
+  ce n'est pas de la redondance accidentelle.
+
+## 6. Format des règles
 
 ```
-green-sql/
-├── SKILL.md                          ← ce fichier
-├── 01-essentiel/                     ← ⭐ COMMENCER ICI
-│   ├── regles-essentielles.md         ← top 25 règles par impact (Tier 1/2/3)
-│   └── checklist-audit.md            ← checklist d'audit pour un code
-├── 02-requetes/                      ← REQUÊTES SQL
-│   ├── regles-sql.md                 ← base (EXISTS, WITH, UNION ALL, sargabilité...)
-│   └── regles-sql-avance.md          ← avancé (OVER, ROLLUP, opérateurs d'ensemble, CONNECT BY)
-├── 03-conception/                    ← SCHÉMA & STRUCTURE PHYSIQUE
-│   ├── regles-schema.md              ← Merise, normalisation, types compacts
-│   ├── regles-index.md               ← B-tree/bitmap, guidelines, index inutilisés, covering
-│   └── regles-complexes.md           ← jointures, ordre WHERE/jointures, row chaining, PCTFREE
-├── 04-plsql/                         ← PL/SQL
-│   ├── regles-plsql.md               ← base (BULK COLLECT, COMMIT par lots, anti-patterns)
-│   └── regles-plsql-avance.md         ← avancé (curseurs, collections, SAVEPOINT, triggers, EXECUTE IMMEDIATE)
-├── 05-sgbd-oracle/                   ← ADMINISTRATION & OPTIMISATION ORACLE
-│   ├── regles-sgbd.md                ← tablespaces, undo, statistiques, NOLOGGING, partitionnement
-│   └── regles-optimisation-oracle.md ← partition pruning, hints, direct-path, MV, bind variables, EXPLAIN PLAN
-├── 06-avance/                        ← PRATIQUES TRANSVERSALES AVANCÉES
-│   └── pratiques-avancees.md         ← GROUPING SETS, ASSM, Resource Manager, Shared Server, GTT, sargabilité
-├── 07-open/                          ← SGBD OPEN SOURCE (PostgreSQL, MySQL/MariaDB, SQLite)
-│   └── regles-open.md                ← EXPLAIN ANALYZE, index partiels/couvrants, ANALYZE TABLE, pagination
-└── 08-mainframe/                     ← MAINFRAME (Db2 for z/OS, COBOL/CICS/IMS)
-    ├── regles-mainframe-db2.md       ← RUNSTATS, PLAN_TABLE, BIND/variables hôtes, FETCH FIRST, coût en MIPS
-    ├── regles-db2-zos.md             ← DB2-01..10 : APPLCOMPAT, prédicats/plan, bornes temporelles, pagination par clé, index, CTE/DGTT, isolation, packages, SQL dynamique
-    └── regles-cobol-cics.md          ← COBOL-01..09 : rowsets bornés, SQLCA/SQLERRD(3), indicateurs NULL, curseurs, syncpoint CICS, reprise batch, deadlocks, utilitaires LOAD/REORG, métriques GETPAGE/MIPS
+### PRÉFIXE-N — Titre court
+**Problème** → **Règle** (préconditions) → **Exemple** ❌/✅ → **GAIN** + statut de preuve → **Source**
 ```
 
-## Format des règles (identique dans tous les fichiers)
+Préfixes : GEN (générique), SQL, SA (SQL avancé), IDX, SCH, RC (conception),
+PLSQL, PL-A (PL/SQL), SGBD, OR, PA (Oracle), OPEN (open source), MF, DB2,
+COBOL (mainframe). Citer l'identifiant de la règle de référence dans chaque
+constat. Chaque règle n'existe qu'à un seul endroit : les numéros 1 à 25 de
+`01-essentiel/regles-essentielles.md` forment un index classé par impact qui
+renvoie à ces identifiants.
 
-```
-### Règle XX-N — Titre court
-**Problème** : ce qui consomme inutilement (1 phrase)
-**Règle** : l'action à appliquer, avec ses préconditions
-**Exemple** : ❌ code mauvais → ✅ code sobre (sémantiquement équivalent)
-**GAIN** : ressource(s) économisée(s) + **statut de preuve** (mesuré / estimé avec hypothèses / non mesuré)
-**Source** : cours/document d'où vient la règle
-```
+## Hors scope
 
-Quand tu appliques une règle, produis toujours cette structure dans ta
-réponse :
-**Localisation → Problème → Préconditions/SGBD → Règle → Correction →
-Vérification sémantique → Gain et statut de preuve → Compromis/risques**.
-
-## Procédure d'audit
-
-1. **Identifier** le SGBD, sa version, le contexte (OLTP/analytique), le
-   résultat métier à préserver et les informations disponibles. Demander
-   uniquement ce qui bloque ; poursuivre l'analyse statique avec des
-   hypothèses signalées.
-2. **Lire `01-essentiel/regles-essentielles.md`** pour le top des règles.
-3. **Approfondir** dans le dossier concerné (02 à 08) selon le domaine du code :
-   02–06 = Oracle, 07 = SGBD open source (PostgreSQL, MySQL/MariaDB, SQLite),
-   08 = mainframe (Db2 for z/OS, SQL embarqué COBOL, CICS/IMS) — **charger le dossier 08
-   uniquement si Db2/z/OS/COBOL/CICS est concerné**. Ne transposer aucune recommandation
-   d'un moteur à l'autre (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`, RUNSTATS...). Ne pas
-   transposer Oracle vers PostgreSQL/MySQL/SQL Server ni l'inverse.
-4. **Vérifier** avec `01-essentiel/checklist-audit.md`.
-5. Pour chaque problème trouvé :
-   - **Problème** : ce qui consomme des ressources inutilement
-   - **Règle appliquée** : laquelle (numéro + titre) et ses préconditions
-   - **Correction** : code sobre, sémantiquement équivalent (lignes,
-     multiplicité, NULL, types, bornes temporelles, ordre, atomicité)
-   - **Vérification sémantique** : ce qui garantit que le résultat métier est préservé
-   - **GAIN** : classé **mesuré**, **estimé avec hypothèses**, ou **non mesuré**.
-     Sans données : « gain potentiel à mesurer », jamais un facteur inventé.
-6. **Un audit est une lecture et une proposition.** Il n'autorise aucun DML,
-   DDL, changement de journalisation, suppression d'index ou collecte coûteuse
-   sur une production. Ne jamais exécuter TRUNCATE, DROP, NOLOGGING ou un
-   benchmark mutateur pendant un audit. Ne jamais prétendre avoir exécuté un
-   plan ou mesuré un gain sans l'avoir fait. Sans accès à une base, fournir
-   un protocole de vérification et annoncer cette limite.
-
-## Principes transversaux
-
-- **Préserver la sémantique** : mêmes lignes, mêmes multiplicités, mêmes NULL,
-  mêmes bornes temporelles. Comparer à charge, données, paramètres, cache et
-  concurrence documentés.
-- **Mesurer avant d'optimiser** : distinguer plan estimé et plan réellement
-  exécuté (`EXPLAIN ANALYZE` exécute la requête ; choisir un environnement de
-  test autorisé).
-- **Classer chaque gain** : mesuré / estimé avec hypothèses / non mesuré.
-  Distinguer latence, CPU, lectures logiques/physiques, écritures, volume
-  réseau, mémoire maximale, stockage et temps de maintenance. Un coût estimé
-  de l'optimiseur n'est pas une mesure d'exécution.
-- **Sobriété > force brute** : requête bien écrite > matériel surdimensionné.
-- **Pas de redondance accidentelle** : une donnée stockée une fois — mais
-  préserver les instantanés métier volontaires (prix facturé, etc.).
-- **Limiter les écritures** : chaque DML = redo/undo = I/O disque.
-
-## Hors scope (ne pas charger ce skill pour)
-
-- du SQL purement fonctionnel sans enjeu de performance/sobriété
-- de la modélisation métier (UML, MCD hors Merise)
-- de l'infrastructure hors SGBD (réseau, hébergement, conteneurs)
-- des questions de licence/auteur du skill lui-même
+- SQL purement fonctionnel sans enjeu de ressources
+- modélisation métier hors Merise (UML…)
+- infrastructure hors SGBD (réseau, hébergement, conteneurs)

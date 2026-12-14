@@ -1,54 +1,74 @@
 # green-sql 🌱 (English)
 
-Eco-design skill for the data layer: **less CPU, less I/O, less memory, less storage**.
-Recommendations are conditional on the DBMS and its version; gains are classified
-measured / estimated / unmeasured.
+Eco-design skill for the data layer: less CPU, I/O, memory and storage, with the
+same business result. Recommendations depend on the DBMS and its version; each
+gain is classified measured, estimated with assumptions or unmeasured.
 
-## Author
+🇫🇷 Français : [`../README.md`](../README.md)
 
-**Guillaume Gallon (gridboy)** — guillaume.gallon@gmail.com
+## Usage
 
-## License
+The host (Claude Code, Codex, Mistral Vibe) loads `../SKILL.md`. That file tells
+the agent which rule files to read for each situation, how to rank each issue
+by impact (`frequency × volume × avoidable cost`) and which report to return.
+`en/SKILL.md` gives the same instructions in English.
 
-Distributed under the **CeCILL v2.1 license** (see the `LICENSE` file at the
-repository root). See the repository root for the full license text and
-copyright notices.
+Sample request:
 
-## Layout
+> "Audit this PostgreSQL 16 query, run 50,000 times a day.
+> Rank the issues by impact. Run nothing on the database."
+
+The audit stays read-only: no DML, DDL or mutating benchmark.
+
+## Why the data layer?
+
+Repeated queries, retained copies and batch jobs use CPU, memory, I/O and
+storage on every run. Technical debt can amplify those costs or prevent safe
+correction, including in COBOL/Db2 applications. Measure resources per useful
+outcome and in total: faster execution does not prove energy savings.
+
+→ [SQL, mainframe and technical-debt guide](references/why-data-eco-design.md)
+
+## Tree
 
 ```
 green-sql/
-├── SKILL.md                  ← entry point (French)
-├── README.md
-├── 01-essentiel/             ← ⭐ top 25 rules + audit checklist
-├── 02-requetes/              ← SQL: basic and advanced
-├── 03-conception/            ← Merise schema, indexes, physical structure
-├── 04-plsql/                 ← lean PL/SQL, basic and advanced
-├── 05-sgbd-oracle/           ← DBMS admin + Oracle tuning
-├── 06-avance/                ← advanced cross-cutting practices
-├── 07-open/                  ← open-source DBMS (PostgreSQL, MySQL/MariaDB, SQLite)
-├── 08-mainframe/             ← mainframe (DB2 for z/OS)
-└── en/                       ← this English version (plain guide in en/SKILL.md)
+├── SKILL.md            ← entry point (French): routing, procedure, impact grid, report format
+├── 01-essentiel/       ← index of the 25 essential rules by impact + audit checklist
+├── 02-requetes/        ← generic rules for all engines (GEN), basic and advanced SQL
+├── 03-conception/      ← Merise schema, indexes, physical structure
+├── 04-plsql/           ← basic and advanced PL/SQL
+├── 05-sgbd-oracle/     ← Oracle administration and tuning
+├── 06-avance/          ← advanced practices
+├── 07-open/            ← PostgreSQL, MySQL/MariaDB, SQLite
+├── 08-mainframe/       ← Db2 for z/OS, COBOL/CICS/IMS
+├── references/         ← stakes and technical-debt guide
+└── en/                 ← this English tree (same rules, guide in en/SKILL.md)
 ```
 
-Every rule follows: **Problem → Rule → Example ❌→✅ → GAIN with proof status → Source**.
+Each rule: **Problem → Rule → Example ❌/✅ → GAIN with proof status → Source**.
 
 ## Install
 
 From the repository root:
 
 ```bash
-# Mistral Vibe
-mkdir -p ~/.vibe/skills && cp -r skills/green-sql ~/.vibe/skills/
+# Claude Code
+mkdir -p ~/.claude/skills && cp -r skills/green-sql ~/.claude/skills/
 
 # Codex (OpenAI)
 mkdir -p ~/.agents/skills && cp -r skills/green-sql ~/.agents/skills/
 
-# Claude Code
-mkdir -p ~/.claude/skills && cp -r skills/green-sql ~/.claude/skills/
+# Mistral Vibe
+mkdir -p ~/.vibe/skills && cp -r skills/green-sql ~/.vibe/skills/
 ```
 
-Never silently overwrite an existing installation. Uninstall by deleting the
-`green-sql` directory from the host's `skills` folder.
+Do not overwrite an existing installation unchecked. To uninstall, delete the
+`green-sql` folder from the host's `skills` folder.
 
-🇫🇷 French documentation: see the parent folder.
+## Author and license
+
+**Guillaume Gallon (gridboy)** — guillaume.gallon@gmail.com
+
+License **CeCILL v2.1**. The `LICENSE` and `NOTICE` files in the package folder
+(`../`) hold the license text and copyright notices.

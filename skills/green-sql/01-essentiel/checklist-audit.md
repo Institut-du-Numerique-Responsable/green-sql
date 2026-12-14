@@ -5,13 +5,16 @@ respecté n'implique pas automatiquement une consommation excessive :
 justifier ou corriger, et classer chaque gain (mesuré / estimé / non mesuré).
 
 ## Requêtes SQL
+- [ ] Pas de requête par ligne affichée ou traitée (N+1, ORM) : requête ensembliste ou lot
+- [ ] Pagination par clé (keyset) plutôt qu'OFFSET profond, ordre stable
+- [ ] Recherche à joker en tête (`LIKE '%x%'`) traitée par un index plein texte/trigramme ou revue avec le métier
 - [ ] Colonnes utiles projetées (`SELECT *` seulement si intentionnel)
 - [ ] Test d'existence avec `EXISTS (SELECT 1 ...)`, plan comparé avec `IN`
 - [ ] `WITH` (CTE) pour factoriser — sans supposer un calcul unique garanti
 - [ ] Pas de sous-requête scalaire remplacée par INNER JOIN sans vérification des lignes sans correspondance (préférer LEFT JOIN sous unicité prouvée)
 - [ ] `UNION ALL` plutôt que `UNION` si la multiplicité le permet
 - [ ] `WHERE` avant `HAVING` (filtrer tôt)
-- [ ] `ORDER BY` justifié métierment (ordre et pagination stables préservés)
+- [ ] `ORDER BY` justifié sur le plan métier (ordre et pagination stables préservés)
 - [ ] Fonctions analytiques plutôt que sous-requêtes corrélées, coût de fenêtre vérifié
 - [ ] `MERGE` avec unicité/concurrence/dialecte vérifiés
 - [ ] INSERT multitable plutôt que plusieurs INSERT...SELECT (ETL)
@@ -25,9 +28,10 @@ justifier ou corriger, et classer chaque gain (mesuré / estimé / non mesuré).
 - [ ] Index couvrant envisagé, coût en écriture/stockage intégré
 
 ## Schéma (Merise)
+- [ ] Politique de rétention/purge définie (durée légale, archivage, suppression vérifiée)
 - [ ] Redondance accidentelle éliminée ; instantanés métier préservés
 - [ ] Types de données au plus juste (VARCHAR2/NUMBER de longueur variable : pas d'économie physique automatique)
-- [ ] `NOT NULL` quand la donnée est obligatoire métierment
+- [ ] `NOT NULL` quand la donnée est obligatoire sur le plan métier
 - [ ] Clés primaires compactes (effet selon l'organisation de table : heap/IOT)
 - [ ] Dénormalisation justifiée par la charge, pas par un seuil universel
 
@@ -72,7 +76,7 @@ justifier ou corriger, et classer chaque gain (mesuré / estimé / non mesuré).
 - [ ] COBOL : rowsets bornés, dernier rowset partiel traité via SQLERRD(3)/SQLCA, indicateurs NULL testés
 - [ ] CICS/IMS : syncpoint du gestionnaire de transaction (pas `EXEC SQL COMMIT` systématique)
 - [ ] Reprise batch idempotente (checkpoint cohérent, pas de lot marqué fait avant durabilité)
-- [ ] Coût aussi mesuré en MIPS et GETPAGE (pas seulement en temps de réponse ; GETPAGE ≠ lecture disque)
+- [ ] Coût aussi mesuré en temps CPU et GETPAGE (pas seulement en temps de réponse ; GETPAGE ≠ lecture disque ; MSU pour la facturation)
 
 ## Pratiques avancées
 - [ ] `GROUPING SETS` ciblé plutôt que `CUBE` quand tous les groupements ne servent pas
@@ -88,6 +92,6 @@ Pour chaque correction proposée, classer le gain :
 - **estimé avec hypothèses** (hypothèses explicitées)
 - **non mesuré** (protocole de mesure proposé, aucun chiffre inventé)
 
-Distances : latence, CPU, lectures logiques/physiques, écritures, volume réseau,
+Distinguer : latence, CPU, lectures logiques/physiques, écritures, volume réseau,
 mémoire maximale, stockage, temps de maintenance. Ne pas convertir octets/ms
 en kWh/CO₂ sans modèle documenté.

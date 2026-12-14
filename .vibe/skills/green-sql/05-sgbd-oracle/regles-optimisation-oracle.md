@@ -22,29 +22,11 @@ Format : **Problème → Règle → Exemple → GAIN (avec statut de preuve) →
 **GAIN** : dépend du hint et du contexte. **Non mesuré** par défaut.
 **Source** : b10736 ch.18/24.
 
-### OR-3 — Direct-path INSERT : propriété NOLOGGING de table, pas clause magique (Oracle)
-**Problème** : un INSERT classique cherche un bloc libre et génère du redo.
-**Règle** : pour un chargement massif autorisé : poser `ALTER TABLE t NOLOGGING;` **avant**, puis `INSERT /*+ APPEND */ INTO t SELECT ...;` (le COMMIT appartient au contrat du chargement), puis restaurer la politique de journalisation convenue. Ne pas écrire `INSERT /*+ APPEND */ INTO t NOLOGGING SELECT ...` (position incorrecte). Voir SGBD-7 pour les précautions (restauration, standby, index).
-**GAIN** : redo réduit sur opérations éligibles. **Non mesuré**.
-**Source** : DBA II 19-4/19-5 ; Oracle, logging_clause.
-
 ### OR-4 — Vues matérialisées : éligibilité et coûts à vérifier (Oracle)
 **Problème** : recalculer une agrégation coûteuse à chaque requête.
 **Règle** : MV avec `ENABLE QUERY REWRITE`, contraintes `ENABLE VALIDATE`, `REFRESH FAST` + PCT — vérifier éligibilité au FAST refresh, logs, fraîcheur et query rewrite. Comptabiliser refresh, stockage et écritures.
 **GAIN** : agrégat calculé au refresh plutôt qu'à chaque requête. **Non mesuré** ; pas de gain « ÷ nombre de lectures » garanti.
 **Source** : b10736 ch.18.
-
-### OR-5 — Statistiques + histograms : collecte raisonnée (`DBMS_STATS`, Oracle)
-**Problème** : sans stats, l'optimiseur devine la cardinalité.
-**Règle** : `GATHER_TABLE_STATS(..., method_opt => 'FOR ALL COLUMNS SIZE AUTO', cascade => TRUE)` — examiner estimation/réalité, distribution et coût de collecte. Un full scan n'est pas nécessairement mauvais ; des stats à jour ne garantissent pas un index.
-**GAIN** : meilleurs plans quand les stats sont pertinentes. **Non mesuré**.
-**Source** : b10736 ch.13/17.
-
-### OR-6 — Lire les plans : estimations (EXPLAIN PLAN) vs exécution réelle (Oracle)
-**Problème** : optimiser à l'aveugle peut aggraver.
-**Règle** : `EXPLAIN PLAN FOR ...; SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);` donne des **estimations**. Pour des statistiques réelles de curseur collectées : `DBMS_XPLAN.DISPLAY_CURSOR` avec le bon `SQL_ID`/child — sans collecte, aucune mesure n'est disponible. Éviter toute dépendance implicite à AWR/Diagnostics Pack.
-**GAIN** : cibler la bonne correction. **Estimé** (EXPLAIN PLAN) ou **mesuré** (stats runtime) selon la collecte.
-**Source** : b10736 18-65 ; Oracle, DBMS_XPLAN.
 
 ### OR-7 — Bind variables : réduire la multiplication des textes SQL (Oracle)
 **Problème** : `WHERE empno = 100` puis `= 200` = textes SQL différents = parses répétés.
@@ -70,8 +52,3 @@ Format : **Problème → Règle → Exemple → GAIN (avec statut de preuve) →
 **GAIN** : estimation rapide sans collecte complète, quand justifié. **Non mesuré**.
 **Source** : b10736 24-88.
 
-### OR-11 — `NOLOGGING` au niveau table de staging, scénario autorisé (Oracle)
-**Problème** : le redo ralentit les batchs de staging.
-**Règle** : `ALTER TABLE staging NOLOGGING;` avant le batch, chargement direct-path, puis remettre `LOGGING` après. Le COMMIT appartient au contrat du chargement. Repasser en LOGGING ne recrée pas le redo manquant : prévoir sauvegarde ou reconstruction selon la politique de reprise.
-**GAIN** : redo réduit pendant la fenêtre autorisée. **Non mesuré**.
-**Source** : DBA II ch.19.

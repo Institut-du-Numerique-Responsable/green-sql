@@ -37,5 +37,72 @@ assumed present on a user machine.
 - CeCILL v2.1 official texts: https://cecill.info/licences/Licence_CeCILL_V2.1-fr.html (FR),
   https://www.cecill.info/licences/Licence_CeCILL_V2.1-en.html (EN)
 
+## Generic rules GEN-1 to GEN-7 and 2026-12-14 corrections (consulted 2026-12-14)
+
+- PostgreSQL, LIMIT and OFFSET (GEN-2): https://www.postgresql.org/docs/current/queries-limit.html
+  The server still computes the rows that OFFSET skips, so a large OFFSET can be inefficient.
+- PostgreSQL, Populating a Database (GEN-6): https://www.postgresql.org/docs/current/populate.html
+  Recommends `COPY`, or several INSERTs in one transaction.
+- MySQL 8.0, Optimizing INSERT Statements (GEN-6): https://dev.mysql.com/doc/refman/8.0/en/insert-optimization.html
+  Multi-row `VALUES` lists and `LOAD DATA` beat single-row INSERTs.
+- MySQL 8.0, EXPLAIN Statement (OPEN-3): https://dev.mysql.com/doc/refman/8.0/en/explain.html
+  `EXPLAIN ANALYZE`, available since 8.0.18, runs the statement.
+- MariaDB, ANALYZE Statement (OPEN-3): https://mariadb.com/kb/en/analyze-statement/
+  Runs the statement and reports the rows actually read (`r_rows`).
+- Oracle, UPDATE (SA-7): https://docs.oracle.com/en/database/oracle/oracle-database/23/sqlrf/UPDATE.html
+  Recent versions add `from_using_clause` for direct joins in UPDATE. SA-7 stays
+  version-agnostic: it leads with `MERGE` and the key-preserved updatable view,
+  valid on every version, and tells the agent to check direct-join support on
+  the target.
+- GDPR, article 5(1)(e), storage limitation (GEN-3), ELI permalink: https://eur-lex.europa.eu/eli/reg/2016/679/oj
+  EUR-Lex answers automated checks with HTTP 202 and an empty body; the ELI
+  permalink is the official stable identifier of Regulation (EU) 2016/679.
+- CNIL, Les durées de conservation des données (GEN-3): https://www.cnil.fr/fr/les-durees-de-conservation-des-donnees
+  Verified HTTP 200 on 2026-12-14: personal data cannot be kept indefinitely;
+  the controller sets the retention period from the purpose of collection.
+- IBM Db2 for z/OS 13, precise pages (MF-1, MF-2, MF-5, MF-7, DB2-04, DB2-10):
+  - EXPLAIN statement: https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=statements-explain
+  - DECLARE CURSOR statement: https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=statements-declare-cursor
+  - Accounting trace: https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=traces-accounting-trace
+  - Maintaining data organization and statistics: https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=performance-maintaining-data-organization-statistics
+  - Fetching a limited number of rows: https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=selection-fetching-limited-number-rows
+  - MF-6 (sorting) still cites the documentation root: no dedicated page identified.
+- GEN-1 (N+1), GEN-4 (connection pool) and GEN-5 (result cache) state engineering
+  principles. They cite no external reference; ORM and pool documentation
+  (fetch join, batch fetching, HikariCP, PgBouncer) describe the mechanisms.
+
+## Duplicate removal (2026-12-14)
+
+Each rule now exists in one place. Merged into the reference rule, with every
+nuance kept: SA-1 → SQL-7, SA-3 → SQL-4, SA-4 → SQL-1 (NOT IN versus NOT
+EXISTS with NULL), SA-5 → SQL-2, SA-9 → RC-3, RC-5 → SQL-5, RC-8 → SA-6,
+RC-9 → OR-4, OR-3 and OR-11 → SGBD-7, OR-5 → SGBD-4, OR-6 → SGBD-5,
+PL-A3 → PLSQL-1, PA-1 → SA-2, PA-3 → RC-4 and SGBD-1, PA-9 → RC-3,
+PA-11 → SGBD-8, SGBD-9 → GEN-1, OPEN-4 → SCH-3, PLSQL-2 and OPEN-5 → GEN-7,
+MF-3 → DB2-10, MF-4 → DB2-04 and DB2-05. The 25 essential rules became an index
+that points to these reference rules.
+
 For any corrected recommendation, give the precise URL, the version and the
 consultation date.
+
+## Eco-design rationale (consulted 2026-12-14)
+
+- [RGESN 2024, version 2](https://ecoresponsable.numerique.gouv.fr/publications/referentiel-general-ecoconception/):
+  service usefulness and data retention, including criterion 7.2. This reference
+  does not establish a universal percentage of impact attributable to databases.
+- [Green Software Foundation, SCI specification v1.1.0](https://sci.greensoftware.foundation/):
+  carbon assessment boundary, functional unit, operational energy and allocated
+  embodied emissions. It does not provide a fixed conversion from CPU or bytes.
+- [IBM CICS TS 6.x, data types in Db2 accounting records](https://www.ibm.com/docs/en/cics-ts/6.x?topic=facility-data-types-in-db2-accounting-records):
+  GETPAGE and I/O interpretation.
+- [IBM z/OS Basic Skills, mainframe workloads](https://www.ibm.com/docs/en/zos-basic-skills?topic=today-mainframe-workloads-batch-online-transaction-processing):
+  high-volume batch and online transaction processing contexts.
+- [IBM Db2 for z/OS 13, FETCH](https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=statements-fetch):
+  multi-row retrieval; the guide's call-count examples are hypothetical, not CPU
+  or energy benchmarks.
+
+The [French guide](../skills/green-sql/references/pourquoi-ecoconcevoir-les-donnees.md)
+and [English guide](../skills/green-sql/en/references/why-data-eco-design.md) use these
+sources alongside clearly labelled hypothetical calculations and a practical
+technical-debt assessment framework. They do not claim measured energy savings
+or lifecycle-assessment results for green-sql.

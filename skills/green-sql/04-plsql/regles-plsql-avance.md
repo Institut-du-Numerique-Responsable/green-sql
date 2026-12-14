@@ -16,12 +16,6 @@ Format : **Problème → Règle → Exemple (❌→✅) → GAIN (avec statut de
 **GAIN** : N requêtes SQL → potentiellement 1 (ou quelques lots). **Estimé avec hypothèses**.
 **Source** : PL/SQL Avancé ch.6.6.3.
 
-### PL-A3 — `BULK COLLECT` + `FORALL`
-**Problème** : 1 échange SQL↔PL/SQL par ligne.
-**Règle** : lecture par lots + écriture par lots, dernier lot partiel traité, arrêt sur collection vide.
-**GAIN** : réduction des échanges selon le nombre de lots. **Non mesuré** : « N switches → 2 » n'est pas une mesure du CPU total.
-**Source** : Oracle, Bulk SQL and bulk binding.
-
 ### PL-A4 — `SAVEPOINT` + `ROLLBACK TO` uniquement si reprise partielle prévue
 **Problème** : annuler toute une transaction après une erreur partielle peut faire perdre des traitements déjà validés.
 **Règle** : `SAVEPOINT sp; ... ROLLBACK TO sp;` uniquement si la reprise partielle est prévue par le contrat ; sinon documenter la frontière transactionnelle. Conserver les informations d'erreur.
