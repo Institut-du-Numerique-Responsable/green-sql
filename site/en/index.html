@@ -22,7 +22,7 @@
 <main>
 <section class="hero">
   <h1>Your application asks the database the same question a thousand times. green-sql spots it.</h1>
-  <p class="lede">A skill for AI agents that audits your SQL queries, PL/SQL, schemas and COBOL SQL. It ranks each problem by what it really costs, then proposes a fix that returns exactly the same rows.</p>
+  <p class="lede">A skill for AI agents that audits your SQL queries, PL/SQL, schemas and COBOL SQL. It ranks each problem by its real cost, then proposes a fix that returns the same rows.</p>
 
   <figure class="nplus1" aria-labelledby="np-cap">
     <div class="np-row">
@@ -65,7 +65,7 @@ WHERE o.status = 'open';</code></pre></dd>
     <li><strong>It loads only the rules it needs.</strong> A routing table picks the files by engine and situation.</li>
     <li><strong>It ranks the impact.</strong> Frequency × volume × avoidable cost, then High, Medium or Low.</li>
     <li><strong>It fixes without changing the result.</strong> Same rows, same multiplicity, same NULLs, same order, same atomicity.</li>
-    <li><strong>It says what it knows.</strong> Each gain is measured, estimated with assumptions or unmeasured, with the protocol to check it.</li>
+    <li><strong>It qualifies each gain.</strong> Measured, estimated with assumptions or unmeasured, with the protocol to check it.</li>
   </ol>
 </section>
 
@@ -84,11 +84,11 @@ WHERE o.status = 'open';</code></pre></dd>
 
 <section aria-labelledby="engines-h">
   <h2 id="engines-h">Engines covered</h2>
-  <p>The agent never carries a rule from one engine to another: no PL/SQL advice on PostgreSQL, no RUNSTATS on Oracle.</p>
+  <p>The agent applies each engine's own rules: no PL/SQL advice on PostgreSQL, no RUNSTATS on Oracle.</p>
   <ul class="engines">
     <li><strong>All engines</strong> N+1, keyset pagination, batched writes, retention, pool, cache, transaction boundary</li>
     <li><strong>Oracle</strong> SQL, PL/SQL, administration, statistics, partitioning</li>
-    <li><strong>PostgreSQL, MySQL, MariaDB, SQLite</strong> Plans actually executed, partial and covering indexes</li>
+    <li><strong>PostgreSQL, MySQL, MariaDB, SQLite</strong> Executed plans (<code>EXPLAIN ANALYZE</code>), partial and covering indexes</li>
     <li><strong>Db2 for z/OS, COBOL, CICS, IMS</strong> EXPLAIN, BIND, rowsets, batch restart, CPU cost</li>
     <li><strong>SQL Server</strong> Generic rules only; the agent says so</li>
   </ul>
@@ -96,7 +96,7 @@ WHERE o.status = 'open';</code></pre></dd>
 
 <section aria-labelledby="guard-h">
   <h2 id="guard-h">An audit leaves your database alone</h2>
-  <p>The agent reads and proposes. It runs no <code>UPDATE</code>, no <code>DROP</code>, no <code>TRUNCATE</code> and no benchmark on production. It never presents an optimizer estimate as a measurement, and it invents no figures. If your query is already efficient, it tells you.</p>
+  <p>The agent reads and proposes. It runs no <code>UPDATE</code>, no <code>DROP</code>, no <code>TRUNCATE</code> and no benchmark on production. It keeps optimizer estimates apart from measurements and invents no figures. If your query is already efficient, it tells you.</p>
 </section>
 
 <section id="install" aria-labelledby="install-h">
@@ -112,7 +112,7 @@ mkdir -p ~/.vibe/skills &amp;&amp; cp -r green-sql/skills/green-sql ~/.vibe/skil
     <h3>Codex</h3>
     <pre><code>mkdir -p ~/.agents/skills &amp;&amp; cp -r green-sql/skills/green-sql ~/.agents/skills/</code></pre>
   </div>
-  <p>Then just ask: "Audit this PostgreSQL query. It runs 50,000 times a day on a 20-million-row table."</p>
+  <p>Then ask, for example: "Audit this PostgreSQL query. It runs 50,000 times a day on a 20-million-row table."</p>
 </section>
 </main>
 

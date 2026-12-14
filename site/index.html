@@ -22,7 +22,7 @@
 <main>
 <section class="hero">
   <h1>Votre application pose mille fois la même question à la base. green-sql le repère.</h1>
-  <p class="lede">Un skill pour agents IA qui audite vos requêtes SQL, votre PL/SQL, vos schémas et votre SQL COBOL. Il classe chaque problème selon ce qu'il coûte vraiment, puis propose une correction qui rend exactement les mêmes lignes.</p>
+  <p class="lede">Un skill pour agents IA qui audite vos requêtes SQL, votre PL/SQL, vos schémas et votre SQL COBOL. Il classe chaque problème selon son coût réel, puis propose une correction qui rend les mêmes lignes.</p>
 
   <figure class="nplus1" aria-labelledby="np-cap">
     <div class="np-row">
@@ -65,7 +65,7 @@ WHERE o.status = 'open';</code></pre></dd>
     <li><strong>Il charge les seules règles utiles.</strong> Une table de routage choisit les fichiers selon le moteur et la situation.</li>
     <li><strong>Il classe l'impact.</strong> Fréquence × volume × coût évitable, puis Haut, Moyen ou Bas.</li>
     <li><strong>Il corrige sans changer le résultat.</strong> Mêmes lignes, même multiplicité, mêmes NULL, même ordre, même atomicité.</li>
-    <li><strong>Il dit ce qu'il sait.</strong> Chaque gain est mesuré, estimé avec hypothèses ou non mesuré, avec le protocole pour le vérifier.</li>
+    <li><strong>Il qualifie chaque gain.</strong> Mesuré, estimé avec hypothèses ou non mesuré, avec le protocole pour le vérifier.</li>
   </ol>
 </section>
 
@@ -84,11 +84,11 @@ WHERE o.status = 'open';</code></pre></dd>
 
 <section aria-labelledby="engines-h">
   <h2 id="engines-h">Moteurs couverts</h2>
-  <p>L'agent ne transpose jamais une règle d'un moteur à l'autre : pas de conseil PL/SQL sur PostgreSQL, pas de RUNSTATS sur Oracle.</p>
+  <p>L'agent applique à chaque moteur ses propres règles : pas de conseil PL/SQL sur PostgreSQL, pas de RUNSTATS sur Oracle.</p>
   <ul class="engines">
     <li><strong>Tous moteurs</strong> N+1, pagination par clé, écritures par lots, rétention, pool, cache, frontière de transaction</li>
     <li><strong>Oracle</strong> SQL, PL/SQL, administration, statistiques, partitionnement</li>
-    <li><strong>PostgreSQL, MySQL, MariaDB, SQLite</strong> Plans réellement exécutés, index partiels et couvrants</li>
+    <li><strong>PostgreSQL, MySQL, MariaDB, SQLite</strong> Plans exécutés (<code>EXPLAIN ANALYZE</code>), index partiels et couvrants</li>
     <li><strong>Db2 for z/OS, COBOL, CICS, IMS</strong> EXPLAIN, BIND, rowsets, reprise batch, coût CPU</li>
     <li><strong>SQL Server</strong> Règles génériques seulement ; l'agent le signale</li>
   </ul>
@@ -96,7 +96,7 @@ WHERE o.status = 'open';</code></pre></dd>
 
 <section aria-labelledby="guard-h">
   <h2 id="guard-h">Un audit ne touche pas à votre base</h2>
-  <p>L'agent lit et propose. Il n'exécute ni <code>UPDATE</code>, ni <code>DROP</code>, ni <code>TRUNCATE</code>, ni benchmark sur une production. Il ne présente jamais une estimation de l'optimiseur comme une mesure, et il n'invente aucun chiffre. Si votre requête est déjà efficace, il vous le dit.</p>
+  <p>L'agent lit et propose. Il n'exécute ni <code>UPDATE</code>, ni <code>DROP</code>, ni <code>TRUNCATE</code>, ni benchmark sur une production. Il sépare l'estimation de l'optimiseur de la mesure et n'invente aucun chiffre. Si votre requête est déjà efficace, il vous le dit.</p>
 </section>
 
 <section id="installer" aria-labelledby="install-h">
@@ -112,7 +112,7 @@ mkdir -p ~/.vibe/skills &amp;&amp; cp -r green-sql/skills/green-sql ~/.vibe/skil
     <h3>Codex</h3>
     <pre><code>mkdir -p ~/.agents/skills &amp;&amp; cp -r green-sql/skills/green-sql ~/.agents/skills/</code></pre>
   </div>
-  <p>Ensuite, demandez simplement : « Audite cette requête PostgreSQL. Elle tourne 50 000 fois par jour sur une table de 20 millions de lignes. »</p>
+  <p>Ensuite, demandez par exemple : « Audite cette requête PostgreSQL. Elle tourne 50 000 fois par jour sur une table de 20 millions de lignes. »</p>
 </section>
 </main>
 
