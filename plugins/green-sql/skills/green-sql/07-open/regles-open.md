@@ -1,0 +1,42 @@
+# Règles SGBD open source — PostgreSQL, MySQL/MariaDB, SQLite
+
+Format : **Problème → Règle → Exemple → GAIN (avec statut de preuve) → Source**.
+Ces règles concernent des moteurs **open source** ; ne pas transposer de recommandations
+Oracle (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`) vers ces moteurs, ni l'inverse.
+
+---
+
+### OPEN-1 — Lire le plan réellement exécuté, pas seulement estimé (PostgreSQL)
+**Problème** : `EXPLAIN` seul donne des estimations ; optimiser sur des estimations peut aggraver les perfs.
+**Règle** : utiliser `EXPLAIN (ANALYZE, BUFFERS)` sur un environnement de **test autorisé** — `ANALYZE` exécute réellement la requête (une SELECT peut appeler des fonctions à effets de bord ; pour un DML, encadrer par `BEGIN; ... ROLLBACK;`). Comparer boucles, blocs lus (shared hit/read) et temps réel.
+**GAIN** : **mesuré** si exécuté sur données réelles avec protocole avant/après ; sinon non mesuré.
+**Source** : PostgreSQL, EXPLAIN — https://www.postgresql.org/docs/current/sql-explain.html
+
+### OPEN-2 — Index partiels et couvrants (PostgreSQL)
+**Problème** : un index classique couvre toute la table, y compris les lignes jamais filtrées.
+**Règle** : créer un index **partiel** (`CREATE INDEX ... WHERE <prédicat fréquent>`) ou couvrant (`INCLUDE (...)`) quand le prédicat est stable. Vérifier que la requête correspond bien au prédicat partiel.
+**Exemple** :
+```sql
+-- ✅ CREATE INDEX idx_orders_pending ON orders (created_at) WHERE status = 'pending';
+--    sert : SELECT ... FROM orders WHERE status = 'pending' ORDER BY created_at;
+```
+**GAIN** : index plus petit = moins de stockage, écritures et lectures d'index. **Estimé avec hypothèses**.
+**Source** : PostgreSQL, index partiels et INCLUDE — https://www.postgresql.org/docs/current/indexes-partial.html
+
+### OPEN-3 — `EXPLAIN ANALYZE` et statistiques à jour (MySQL/MariaDB)
+**Problème** : statistiques obsolètes → mauvais choix de plan (full scan au lieu d'index).
+**Règle** : `ANALYZE TABLE t;` après des chargements massifs significatifs ; lire le plan estimé avec `EXPLAIN FORMAT=JSON` (MySQL 8) et le plan exécuté avec `EXPLAIN ANALYZE` (MySQL ≥ 8.0.18) ou `ANALYZE <requête>` (MariaDB), sur un environnement de test autorisé : les deux exécutent la requête. Ne pas lancer de collecte globale aveugle.
+**GAIN** : meilleur plan quand les stats reflètent la réalité. **Non mesuré** par défaut.
+**Source** : MySQL/MariaDB, ANALYZE TABLE — https://dev.mysql.com/doc/refman/8.0/en/analyze-table.html
+
+### OPEN-6 — Requêtes ensemblistes et CTE (tous moteurs open source)
+**Problème** : traiter ligne par ligne côté applicatif multiplie les allers-retours.
+**Règle** : préférer `INSERT ... SELECT`, `UPDATE ... FROM` (PostgreSQL) ou les CTE ; en MySQL 8, les CTE peuvent être matérialisées ou fusionnées selon le plan — vérifier avec `EXPLAIN`. Ne pas supposer qu'une CTE est toujours calculée une seule fois.
+**GAIN** : potentiellement moins d'allers-retours et de re-scans. **Non mesuré** par défaut.
+**Source** : PostgreSQL, MySQL — documentation officielle des CTE et du planificateur.
+
+### OPEN-7 — SQLite : propriétés relationnelles seulement, jamais de plan Oracle/PLSQL
+**Problème** : utiliser SQLite pour "valider" des recommandations Oracle ou du PL/SQL est une erreur de méthode.
+**Règle** : SQLite peut illustrer une **propriété relationnelle** (perte de lignes d'un INNER JOIN, NULL et NOT IN, multiplicité d'un UNION). Il ne valide jamais un plan Oracle ni du PL/SQL. Toujours le dire explicitement.
+**GAIN** : rigueur méthodologique, pas un gain chiffré.
+**Source** : principe de validation (docs/measurement.md).

@@ -17,5 +17,5 @@ jobs:
         run: bash scripts/validate-structure.sh
       - name: Plugin manifests are valid JSON
         run: |
-          python3 -m json.tool .claude-plugin/plugin.json > /dev/null
+          python3 -m json.tool plugins/green-sql/.claude-plugin/plugin.json > /dev/null
           python3 -m json.tool .claude-plugin/marketplace.json > /dev/null
