@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>green-sql: a skill that audits your SQL by real impact</title>
+<meta name="description" content="green-sql is a skill for AI agents (Claude, Mistral Vibe, Codex). It audits SQL queries, PL/SQL, schemas and COBOL SQL, ranks each problem by real impact and proposes fixes that keep the result unchanged.">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="fr" href="../">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><img src="../icon.svg" alt="" width="28" height="28">green-sql</a>
+  <nav aria-label="Navigation">
+    <a href="#install">Install</a>
+    <a href="https://github.com/gridboy/green-sql">GitHub</a>
+    <a href="../" hreflang="fr" lang="fr">Français</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero">
+  <h1>Your application asks the database the same question a thousand times. green-sql spots it.</h1>
+  <p class="lede">A skill for AI agents that audits your SQL queries, PL/SQL, schemas and COBOL SQL. It ranks each problem by what it really costs, then proposes a fix that returns exactly the same rows.</p>
+
+  <figure class="nplus1" aria-labelledby="np-cap">
+    <div class="np-row">
+      <span class="np-label">Before: one query per order</span>
+      <span class="np-bar np-many" role="img" aria-label="501 queries per call"></span>
+      <span class="np-count">501 queries per call</span>
+    </div>
+    <div class="np-row">
+      <span class="np-label">After: one join</span>
+      <span class="np-bar np-one" role="img" aria-label="1 query per call"></span>
+      <span class="np-count">1 query</span>
+    </div>
+    <figcaption id="np-cap">Sample finding: 500 open orders loaded, then their customer read one by one. At 20,000 calls a day, the agent estimates about 10 million queries avoided, and says how to measure it.</figcaption>
+  </figure>
+</section>
+
+<section class="finding" aria-labelledby="finding-h">
+  <h2 id="finding-h">What the agent gives you</h2>
+  <p>One finding per problem, sorted by impact. Each finding cites the rule applied, checks that the fix does not change the result and says whether the gain is measured or estimated.</p>
+  <article class="report">
+    <h3><span class="impact high">High</span> orders_api.py:42, N+1 query on customer</h3>
+    <dl>
+      <dt>Problem</dt><dd>One <code>customer</code> query per open order, about 500 per call and 20,000 calls a day.</dd>
+      <dt>Preconditions</dt><dd>PostgreSQL 16; <code>customer.id</code> primary key; <code>orders.customer_id</code> NOT NULL.</dd>
+      <dt>Rule</dt><dd>GEN-1, remove N+1 queries.</dd>
+      <dt>Fix</dt><dd><pre><code>SELECT o.id, c.name
+FROM orders o
+JOIN customer c ON c.id = o.customer_id
+WHERE o.status = 'open';</code></pre></dd>
+      <dt>Result</dt><dd>Join on a unique key and a NOT NULL foreign key: same rows.</dd>
+      <dt>Gain</dt><dd>About 10 million fewer queries a day. <em>Estimated with assumptions</em>; measure with <code>pg_stat_statements</code>.</dd>
+    </dl>
+  </article>
+</section>
+
+<section aria-labelledby="steps-h">
+  <h2 id="steps-h">How the agent works</h2>
+  <ol class="steps">
+    <li><strong>It takes the context.</strong> Engine and version, execution frequency, volumes, business result to keep. It asks only for what blocks it.</li>
+    <li><strong>It loads only the rules it needs.</strong> A routing table picks the files by engine and situation.</li>
+    <li><strong>It ranks the impact.</strong> Frequency × volume × avoidable cost, then High, Medium or Low.</li>
+    <li><strong>It fixes without changing the result.</strong> Same rows, same multiplicity, same NULLs, same order, same atomicity.</li>
+    <li><strong>It says what it knows.</strong> Each gain is measured, estimated with assumptions or unmeasured, with the protocol to check it.</li>
+  </ol>
+</section>
+
+<section aria-labelledby="impact-h">
+  <h2 id="impact-h">Real cost first</h2>
+  <p>A small gain on a query run a million times a day outweighs a large gain on a monthly job. The agent handles problems in this order:</p>
+  <table class="grid">
+    <thead><tr><th scope="col">Impact</th><th scope="col">What it covers</th><th scope="col">Examples</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span class="impact high">High</span></th><td>Work repeated per row or per call on a hot path</td><td>N+1, row-by-row loop, COMMIT per row, non-sargable filter, deep OFFSET</td></tr>
+      <tr><th scope="row"><span class="impact mid">Medium</span></th><td>Recurring cost on a less frequent job, unbounded storage</td><td>Redundant index on a write-heavy table, needless <code>UNION</code>, no retention</td></tr>
+      <tr><th scope="row"><span class="impact low">Low</span></th><td>Physical tuning without a measured problem</td><td>PCTFREE, ASSM, oversized types, tablespaces</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section aria-labelledby="engines-h">
+  <h2 id="engines-h">Engines covered</h2>
+  <p>The agent never carries a rule from one engine to another: no PL/SQL advice on PostgreSQL, no RUNSTATS on Oracle.</p>
+  <ul class="engines">
+    <li><strong>All engines</strong> N+1, keyset pagination, batched writes, retention, pool, cache, transaction boundary</li>
+    <li><strong>Oracle</strong> SQL, PL/SQL, administration, statistics, partitioning</li>
+    <li><strong>PostgreSQL, MySQL, MariaDB, SQLite</strong> Plans actually executed, partial and covering indexes</li>
+    <li><strong>Db2 for z/OS, COBOL, CICS, IMS</strong> EXPLAIN, BIND, rowsets, batch restart, CPU cost</li>
+    <li><strong>SQL Server</strong> Generic rules only; the agent says so</li>
+  </ul>
+</section>
+
+<section aria-labelledby="guard-h">
+  <h2 id="guard-h">An audit leaves your database alone</h2>
+  <p>The agent reads and proposes. It runs no <code>UPDATE</code>, no <code>DROP</code>, no <code>TRUNCATE</code> and no benchmark on production. It never presents an optimizer estimate as a measurement, and it invents no figures. If your query is already efficient, it tells you.</p>
+</section>
+
+<section id="install" aria-labelledby="install-h">
+  <h2 id="install-h">Install</h2>
+  <div class="install">
+    <h3>Claude Code</h3>
+    <pre><code>/plugin install green-sql --marketplace gridboy/green-sql</code></pre>
+    <h3>Claude app (claude.ai, Desktop)</h3>
+    <p>Download <a href="https://github.com/gridboy/green-sql/releases/latest/download/green-sql.zip">green-sql.zip</a>, then upload it in Settings, Capabilities, Skills.</p>
+    <h3>Mistral Vibe</h3>
+    <pre><code>git clone https://github.com/gridboy/green-sql
+mkdir -p ~/.vibe/skills &amp;&amp; cp -r green-sql/skills/green-sql ~/.vibe/skills/</code></pre>
+    <h3>Codex</h3>
+    <pre><code>mkdir -p ~/.agents/skills &amp;&amp; cp -r green-sql/skills/green-sql ~/.agents/skills/</code></pre>
+  </div>
+  <p>Then just ask: "Audit this PostgreSQL query. It runs 50,000 times a day on a 20-million-row table."</p>
+</section>
+</main>
+
+<footer class="foot">
+  <p>green-sql, by Guillaume Gallon (gridboy). CeCILL v2.1 license, author attribution required.</p>
+  <p>This page weighs under 20 KB: no downloaded font, no script, no tracker.</p>
+</footer>
+</body>
+</html>

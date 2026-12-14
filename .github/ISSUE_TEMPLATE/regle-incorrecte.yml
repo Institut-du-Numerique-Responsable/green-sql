@@ -1,0 +1,30 @@
+name: Règle incorrecte ou faux positif
+description: Une règle donne un conseil faux, dépassé ou mal appliqué à un moteur.
+labels: ["règle"]
+body:
+  - type: input
+    id: rule
+    attributes:
+      label: Identifiant de la règle
+      description: Par exemple GEN-2, SQL-1, SGBD-7.
+    validations:
+      required: true
+  - type: input
+    id: engine
+    attributes:
+      label: Moteur et version
+      description: Par exemple PostgreSQL 16, Oracle 19c, Db2 13 for z/OS.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Ce qui est faux
+      description: Le conseil du skill, et ce qui se passe réellement.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Preuve
+      description: Lien vers la documentation officielle, plan d'exécution ou mesure.

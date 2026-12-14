@@ -1,0 +1,30 @@
+name: Nouvelle règle
+description: Proposer une règle d'écoconception SQL absente du skill.
+labels: ["enhancement"]
+body:
+  - type: input
+    id: engine
+    attributes:
+      label: Moteurs concernés
+      description: Tous moteurs, ou lesquels.
+    validations:
+      required: true
+  - type: textarea
+    id: rule
+    attributes:
+      label: Problème et règle
+      description: Le coût évité, la correction, et les cas où elle change le résultat.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Exemple avant/après
+      render: sql
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: Documentation officielle ou mesure reproductible.
+    validations:
+      required: true

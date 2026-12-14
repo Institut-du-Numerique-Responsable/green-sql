@@ -23,6 +23,8 @@ Distribué sous licence CeCILL v2.1 (voir LICENSE). Citation de l'auteur requise
   <a href="#auteur--licence"><img src="https://img.shields.io/badge/auteur-Guillaume%20Gallon%20(gridboy)-green.svg?style=for-the-badge" alt="Auteur"></a>
 </p>
 
+<p align="center"><strong>Site de présentation</strong> : <a href="https://gridboy.github.io/green-sql/">gridboy.github.io/green-sql</a></p>
+
 ---
 
 ## Ce que fait le skill
