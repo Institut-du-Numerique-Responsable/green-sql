@@ -22,7 +22,7 @@ metadata:
 
 # Green SQL — SQL sobre & performant
 
-> **Auteur** : Guillaume Gallon (gridboy) — guillaume.gallon@gmail.com
+> **Auteur** : Guillaume Gallon (gridboy)
 > **Licence** : CeCILL v2.1 (libre, avec obligation de citation de l'auteur)
 > Voir `LICENSE` dans ce dossier.
 

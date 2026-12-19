@@ -5,7 +5,7 @@
 > `../SKILL.md` (French), per the Agent Skills standard. Rules in `en/` and in
 > the French tree are identical. Answer in the user's language.
 >
-> **Author**: Guillaume Gallon (gridboy) — guillaume.gallon@gmail.com
+> **Author**: Guillaume Gallon (gridboy)
 > **License**: CeCILL v2.1. See `LICENSE` in the package folder (`../LICENSE`).
 
 ## Mission
