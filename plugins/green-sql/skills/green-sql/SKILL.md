@@ -7,7 +7,7 @@ description: >
   indexes, read an execution plan (EXPLAIN, PLAN_TABLE), fix N+1 queries,
   pagination, row-by-row loops, commits or data retention, or applies
   eco-design / green IT / sobriété rules to the data layer. Covers Oracle
-  (SQL, PL/SQL, administration), PostgreSQL, MySQL/MariaDB, SQLite, and
+  (SQL, PL/SQL, administration), PostgreSQL, MySQL/MariaDB, SQLite, SQL Server, and
   Db2 for z/OS with COBOL/CICS. Recommendations are conditional on the
   engine and version; gains are classified measured, estimated or unmeasured.
   Also triggers on French requests: requête lente, optimiser une requête,
@@ -55,12 +55,13 @@ octets, des millisecondes ou des MIPS en kWh/CO₂ sans modèle explicite.
 | PL/SQL | `04-plsql/regles-plsql.md`, `04-plsql/regles-plsql-avance.md` |
 | Administration Oracle (tablespaces, statistiques, NOLOGGING, partitionnement) | `05-sgbd-oracle/regles-sgbd.md`, `06-avance/pratiques-avancees.md` |
 | Db2 for z/OS, COBOL, CICS, IMS | `08-mainframe/*` et `02-requetes/regles-generiques.md` (jamais 04–06) |
-| SQL Server | règles génériques seulement ; signaler l'absence de règles dédiées |
+| … sur SQL Server ou Azure SQL | + `09-sqlserver/regles-sqlserver.md` |
 | Expliquer les enjeux, prioriser une dette technique | `references/pourquoi-ecoconcevoir-les-donnees.md` |
 | Audit complet (revue demandée sur tout un périmètre) | les fichiers des situations concernées, puis `01-essentiel/checklist-audit.md` pour vérifier la couverture |
 
 Les règles marquées `[Oracle]` ou `(Oracle)`, les dossiers 04–06 et les règles `OR-`, `SGBD-`,
-`PA-`, `PL-`, `PLSQL-` ne valent que pour Oracle. Ne transposer aucune recommandation
+`PA-`, `PL-`, `PLSQL-` ne valent que pour Oracle. Les règles `MSSQL-` ne valent
+que pour SQL Server. Ne transposer aucune recommandation
 d'un moteur à l'autre (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`, RUNSTATS…).
 
 ## 2. Procédure d'audit
@@ -149,7 +150,7 @@ hypothèses retenues, protocole de mesure, et ce qui n'a pas été vérifié.
 ```
 
 Préfixes : GEN (générique), SQL, SA (SQL avancé), IDX, SCH, RC (conception),
-PLSQL, PL-A (PL/SQL), SGBD, OR, PA (Oracle), OPEN (open source), MF, DB2,
+PLSQL, PL-A (PL/SQL), SGBD, OR, PA (Oracle), OPEN (open source), MSSQL (SQL Server), MF, DB2,
 COBOL (mainframe). Citer l'identifiant de la règle de référence dans chaque
 constat. Chaque règle n'existe qu'à un seul endroit : `01-essentiel/regles-essentielles.md`
 est un index classé par impact qui

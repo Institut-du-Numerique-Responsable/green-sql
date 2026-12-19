@@ -95,10 +95,10 @@ resources per useful outcome and in total.
 | Design | `03-conception/` | Merise normalization, indexes, types, primary keys, joins |
 | Oracle | `04-plsql/`, `05-sgbd-oracle/`, `06-avance/` | PL/SQL (`BULK COLLECT`, `FORALL`), `DBMS_XPLAN` plans, statistics, NOLOGGING, partitioning |
 | Open source | `07-open/` | PostgreSQL (`EXPLAIN ANALYZE`, partial indexes), MySQL/MariaDB (`ANALYZE TABLE`, `EXPLAIN ANALYZE`), SQLite |
+| SQL Server | `09-sqlserver/` | actual plan and reads, Query Store, implicit conversions, `sp_executesql`, `NOLOCK`, scalar functions, filtered indexes |
 | Mainframe | `08-mainframe/` | Db2 for z/OS (RUNSTATS, PLAN_TABLE, APPLCOMPAT, isolation, packages) and embedded COBOL/CICS/IMS SQL (rowsets, SQLCA, syncpoint, batch restart) |
 
-The agent transposes no rule from one engine to another. SQL Server has no
-dedicated rules: the agent applies the generic rules and says so. The skill
+The agent transposes no rule from one engine to another. The skill
 holds instructions only, with no SQL engine and no automatic database connection.
 
 ## Install
@@ -153,6 +153,13 @@ Sample requests:
 Give the execution frequency and volumes when you know them: the agent rates
 impact more accurately.
 
+## Automatic pull request review
+
+`examples/github-action/sql-review.yml` is a GitHub workflow to copy into your
+repository: on each pull request that touches SQL, an agent loads green-sql,
+reads the diff and posts a comment. Each run calls a model, so it has a cost.
+The workflow has not run in CI yet. See [docs/ci-review.md](docs/ci-review.md).
+
 ## Package content
 
 ```
@@ -166,6 +173,7 @@ skills/green-sql/
 ├── 06-avance/          ← advanced practices (PA)
 ├── 07-open/            ← PostgreSQL, MySQL/MariaDB, SQLite (OPEN)
 ├── 08-mainframe/       ← Db2 for z/OS (MF, DB2) and COBOL/CICS/IMS (COBOL)
+├── 09-sqlserver/       ← SQL Server and Azure SQL (MSSQL)
 ├── references/         ← stakes and technical-debt guide
 └── en/                 ← English translation and guide, same rule IDs
 ```

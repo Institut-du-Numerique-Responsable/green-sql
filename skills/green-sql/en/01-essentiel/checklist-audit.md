@@ -68,6 +68,17 @@ mean excessive consumption: justify or fix, and classify each gain
 - [ ] MySQL/InnoDB: short primary key, weight carried by each secondary index checked
 - [ ] SQLite: series of writes grouped in one transaction
 
+## SQL Server
+- [ ] Actual plan and reads read (`SET STATISTICS IO, TIME`) on an authorized test environment
+- [ ] Queries with the highest cumulative cost identified (Query Store)
+- [ ] Parameters of the exact column type (no `CONVERT_IMPLICIT` on the column)
+- [ ] Dynamic SQL parameterized with `sp_executesql`
+- [ ] `SET NOCOUNT ON` in procedures that do not need the row count
+- [ ] Missing and unused indexes treated as leads, checked against the real workload
+- [ ] No `NOLOCK` added to speed up a query
+- [ ] Scalar functions and table variables checked against the compatibility level
+- [ ] No scheduled index rebuild without measurement
+
 ## Mainframe (Db2 for z/OS, COBOL/CICS/IMS)
 - [ ] Targeted `RUNSTATS` (HISTOGRAM if skewed distribution), reasoned collection
 - [ ] Plan read via EXPLAIN / PLAN_TABLE; estimated plan distinguished from real measurements
