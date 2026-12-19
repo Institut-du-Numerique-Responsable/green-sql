@@ -42,6 +42,7 @@ green-sql/
 ├── 06-avance/          ← advanced practices
 ├── 07-open/            ← PostgreSQL, MySQL/MariaDB, SQLite
 ├── 08-mainframe/       ← Db2 for z/OS, COBOL/CICS/IMS
+├── 09-sqlserver/       ← SQL Server and Azure SQL (MSSQL)
 ├── references/         ← stakes and technical-debt guide
 └── en/                 ← this English tree (same rules, guide in en/SKILL.md)
 ```

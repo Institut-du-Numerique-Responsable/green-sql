@@ -32,12 +32,12 @@ milliseconds or MIPS into kWh/CO₂ without an explicit model.
 | PL/SQL | `04-plsql/regles-plsql.md`, `04-plsql/regles-plsql-avance.md` |
 | Oracle administration (tablespaces, statistics, NOLOGGING, partitioning) | `05-sgbd-oracle/regles-sgbd.md`, `06-avance/pratiques-avancees.md` |
 | Db2 for z/OS, COBOL, CICS, IMS | `08-mainframe/*` and `02-requetes/regles-generiques.md` (never 04–06) |
-| SQL Server | generic rules only; state that no dedicated rules exist |
+| … on SQL Server or Azure SQL | + `09-sqlserver/regles-sqlserver.md` |
 | Explain the stakes, prioritize technical debt | `references/why-data-eco-design.md` |
 | Full audit (review requested on a whole scope) | the files of the situations concerned, then `01-essentiel/checklist-audit.md` to check coverage |
 
 Rules tagged `[Oracle]` or `(Oracle)`, folders 04–06 and rules `OR-`, `SGBD-`, `PA-`, `PL-`, `PLSQL-`
-apply to Oracle only. Never transpose a recommendation from one engine to
+apply to Oracle only. `MSSQL-` rules apply to SQL Server only. Never transpose a recommendation from one engine to
 another (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`, RUNSTATS…).
 
 ## 2. Audit procedure
@@ -122,7 +122,7 @@ measurement protocol, and what was not verified.
 ```
 
 Prefixes: GEN (generic), SQL, SA (advanced SQL), IDX, SCH, RC (design),
-PLSQL, PL-A (PL/SQL), SGBD, OR, PA (Oracle), OPEN (open source), MF, DB2,
+PLSQL, PL-A (PL/SQL), SGBD, OR, PA (Oracle), OPEN (open source), MSSQL (SQL Server), MF, DB2,
 COBOL (mainframe). Cite the reference rule ID in each finding. Each rule exists
 in one place only: `01-essentiel/regles-essentielles.md`
 is an index ranked by impact that points to these IDs. A missing number in a series is a merged rule, not a

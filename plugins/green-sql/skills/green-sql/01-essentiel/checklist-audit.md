@@ -68,6 +68,17 @@ justifier ou corriger, et classer chaque gain (mesuré / estimé / non mesuré).
 - [ ] MySQL/InnoDB : clé primaire courte, poids reporté sur chaque index secondaire vérifié
 - [ ] SQLite : écritures en série regroupées dans une transaction
 
+## SQL Server
+- [ ] Plan réel et lectures lus (`SET STATISTICS IO, TIME`) sur environnement de test autorisé
+- [ ] Requêtes au coût cumulé le plus élevé identifiées (Query Store)
+- [ ] Paramètres du type exact de la colonne (pas de `CONVERT_IMPLICIT` sur la colonne)
+- [ ] SQL dynamique paramétré avec `sp_executesql`
+- [ ] `SET NOCOUNT ON` dans les procédures qui n'ont pas besoin du compte de lignes
+- [ ] Index manquants et inutilisés traités comme des pistes, vérifiés sur la charge réelle
+- [ ] Aucun `NOLOCK` posé pour accélérer une requête
+- [ ] Fonctions scalaires et variables de table vérifiées selon le niveau de compatibilité
+- [ ] Pas de reconstruction d'index planifiée sans mesure
+
 ## Mainframe (Db2 for z/OS, COBOL/CICS/IMS)
 - [ ] `RUNSTATS` ciblé (HISTOGRAM si distribution skewed), collecte raisonnée
 - [ ] Plan lu via EXPLAIN / PLAN_TABLE ; plan estimé distingué des mesures réelles

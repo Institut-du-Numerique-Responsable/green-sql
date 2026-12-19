@@ -140,6 +140,36 @@ Not checked against a page: the direct-path option of a multitable insert
 (SQL-9), the 2^n grouping sets of CUBE (SA-2), the leading-wildcard LIKE
 (RC-3) and the UUID behaviour (SCH-5).
 
+## SQL Server rules MSSQL-1 to MSSQL-11 (consulted 2026-12-19)
+
+Each page answered HTTP 200 and its text was searched for the sentence that
+supports the rule.
+
+- SET STATISTICS IO (MSSQL-1): https://learn.microsoft.com/en-us/sql/t-sql/statements/set-statistics-io-transact-sql
+- Monitor performance by using the Query Store (MSSQL-2): https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store
+- Data type precedence (MSSQL-3): https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-type-precedence-transact-sql
+  The operand with the lower precedence is converted; `nvarchar` ranks above `varchar`.
+- sp_executesql (MSSQL-4): https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-executesql-transact-sql
+  With a constant text and changing parameter values, the optimizer is likely to reuse the plan.
+- Query processing architecture guide (MSSQL-4): https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide
+- SET NOCOUNT (MSSQL-5): https://learn.microsoft.com/en-us/sql/t-sql/statements/set-nocount-transact-sql
+  For procedures with loops, NOCOUNT ON greatly reduces network traffic.
+- Create filtered indexes, Create indexes with included columns (MSSQL-6): https://learn.microsoft.com/en-us/sql/relational-databases/indexes/create-filtered-indexes,
+  https://learn.microsoft.com/en-us/sql/relational-databases/indexes/create-indexes-with-included-columns
+- Tune nonclustered indexes with missing index suggestions (MSSQL-7): https://learn.microsoft.com/en-us/sql/relational-databases/indexes/tune-nonclustered-missing-index-suggestions
+  Suggestions come from the estimate of a single query and are not tested.
+- sys.dm_db_index_usage_stats (MSSQL-7): https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-views/sys-dm-db-index-usage-stats-transact-sql
+  Counters are initialized to empty whenever the engine starts.
+- Table hints (MSSQL-8): https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-table
+- Scalar UDF inlining (MSSQL-9): https://learn.microsoft.com/en-us/sql/relational-databases/user-defined-functions/scalar-udf-inlining
+  Without inlining, the engine invokes a scalar UDF once per qualifying tuple.
+- Intelligent query processing (MSSQL-10): https://learn.microsoft.com/en-us/sql/relational-databases/performance/intelligent-query-processing-details
+  Deferred compilation replaces the original one-row guess for table variables.
+- Optimize index maintenance (MSSQL-11): https://learn.microsoft.com/en-us/sql/relational-databases/indexes/reorganize-and-rebuild-indexes
+
+Not checked against a page: that drivers often send strings as Unicode
+(MSSQL-3). No rule was run on a SQL Server instance.
+
 ## Eco-design rationale (consulted 2026-12-14)
 
 - [RGESN 2024, version 2](https://ecoresponsable.numerique.gouv.fr/publications/referentiel-general-ecoconception/):

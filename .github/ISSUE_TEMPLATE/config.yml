@@ -1,1 +1,5 @@
 blank_issues_enabled: true
+contact_links:
+  - name: Question d'usage ou retour d'audit
+    url: https://github.com/Institut-du-Numerique-Responsable/green-sql/discussions
+    about: Pour une question, un essai du skill sur ta base ou une idée à discuter avant d'ouvrir une issue.

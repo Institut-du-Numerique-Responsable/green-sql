@@ -95,10 +95,10 @@ Une baisse du temps de réponse, des GETPAGE ou des MSU ne mesure pas des kWh
 | Conception | `03-conception/` | normalisation Merise, index, types, clés primaires, jointures |
 | Oracle | `04-plsql/`, `05-sgbd-oracle/`, `06-avance/` | PL/SQL (`BULK COLLECT`, `FORALL`), plans `DBMS_XPLAN`, statistiques, NOLOGGING, partitionnement |
 | Open source | `07-open/` | PostgreSQL (`EXPLAIN ANALYZE`, index partiels), MySQL/MariaDB (`ANALYZE TABLE`, `EXPLAIN ANALYZE`), SQLite |
+| SQL Server | `09-sqlserver/` | plan réel et lectures, Query Store, conversions implicites, `sp_executesql`, `NOLOCK`, fonctions scalaires, index filtrés |
 | Mainframe | `08-mainframe/` | Db2 for z/OS (RUNSTATS, PLAN_TABLE, APPLCOMPAT, isolation, packages) et SQL embarqué COBOL/CICS/IMS (rowsets, SQLCA, syncpoint, reprise batch) |
 
-L'agent ne transpose aucune règle d'un moteur à l'autre. SQL Server n'a pas de
-règles dédiées : l'agent applique les règles génériques et le signale. Le skill
+L'agent ne transpose aucune règle d'un moteur à l'autre. Le skill
 contient des instructions, sans moteur SQL ni connexion automatique à une base.
 
 ## Installation
@@ -154,6 +154,13 @@ Exemples de demandes :
 Donne la fréquence d'exécution et les volumes quand tu les connais : l'agent
 classe l'impact plus juste.
 
+## Revue automatique des pull requests
+
+`examples/github-action/sql-review.yml` est un workflow GitHub à copier dans ton
+dépôt : à chaque pull request qui touche du SQL, un agent charge green-sql, lit
+le diff et poste un commentaire. Chaque exécution appelle un modèle, donc coûte.
+Le workflow n'a pas encore tourné en CI. Voir [docs/ci-review.md](docs/ci-review.md).
+
 ## Contenu du package
 
 ```
@@ -167,6 +174,7 @@ skills/green-sql/
 ├── 06-avance/          ← pratiques avancées (PA)
 ├── 07-open/            ← PostgreSQL, MySQL/MariaDB, SQLite (OPEN)
 ├── 08-mainframe/       ← Db2 for z/OS (MF, DB2) et COBOL/CICS/IMS (COBOL)
+├── 09-sqlserver/       ← SQL Server et Azure SQL (MSSQL)
 ├── references/         ← guide des enjeux et de la dette technique
 └── en/                 ← traduction anglaise, mêmes identifiants de règles
 ```

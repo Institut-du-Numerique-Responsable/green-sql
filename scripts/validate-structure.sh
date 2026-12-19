@@ -36,8 +36,8 @@ head -5 "$PKG/LICENSE" | grep -qi "CeCILL" && head -5 "$PKG/LICENSE" | grep -q "
   && ok "LICENSE is official CeCILL 2.1 (2013-06-21)" || bad "LICENSE is not the official CeCILL 2.1 text"
 
 # 4. FR/EN parity of rule IDs
-fr_ids="$(grep -rhoE '^(### (Règle )?[A-Z]+-[0-9]+|### SA-[0-9]+|### PL-A?[0-9]+)' "$PKG" --include='*.md' | grep -v '/en/' | sed -E 's/### (Règle )?//' | sort -u)"
-en_ids="$(grep -rhoE '^(### (Rule )?[A-Z]+-[0-9]+|### SA-[0-9]+|### PL-A?[0-9]+)' "$PKG/en" --include='*.md' | sed -E 's/### (Rule )?//' | sort -u)"
+fr_ids="$(grep -rhoE '^(### (Règle )?[A-Z0-9]+-[0-9]+|### SA-[0-9]+|### PL-A?[0-9]+)' "$PKG" --include='*.md' | grep -v '/en/' | sed -E 's/### (Règle )?//' | sort -u)"
+en_ids="$(grep -rhoE '^(### (Rule )?[A-Z0-9]+-[0-9]+|### SA-[0-9]+|### PL-A?[0-9]+)' "$PKG/en" --include='*.md' | sed -E 's/### (Rule )?//' | sort -u)"
 if [ "$fr_ids" = "$en_ids" ]; then ok "FR/EN rule ID parity ($(echo "$fr_ids" | wc -l | tr -d ' ') IDs)"; else
   bad "FR/EN rule ID mismatch"; diff <(echo "$fr_ids") <(echo "$en_ids"); fi
 

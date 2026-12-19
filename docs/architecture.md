@@ -39,6 +39,7 @@ skills/green-sql/
 ├── 06-avance/                ← advanced cross-cutting practices
 ├── 07-open/                  ← open-source DBMS rules (PostgreSQL, MySQL/MariaDB, SQLite)
 ├── 08-mainframe/             ← mainframe rules (Db2 for z/OS, COBOL/CICS/IMS)
+├── 09-sqlserver/             ← SQL Server and Azure SQL rules (MSSQL)
 ├── references/               ← eco-design rationale and technical-debt guide
 └── en/                       ← English translation (same rule IDs)
     ├── SKILL.md              ← plain English guide without frontmatter (not a second entry point)
@@ -53,6 +54,7 @@ skills/green-sql/
 | Design | `03` | schema, indexes, physical structure; Oracle examples, principles mostly portable |
 | Oracle | `04`–`06` | PL/SQL, ASSM, tablespaces, `DBMS_STATS`, `CONNECT BY` |
 | Open source | `07-open/` | PostgreSQL, MySQL/MariaDB, SQLite |
+| SQL Server | `09-sqlserver/` | MSSQL-1..11: actual plan, Query Store, implicit conversions, `sp_executesql`, `NOLOCK`, scalar functions |
 | Mainframe | `08-mainframe/` | Db2 for z/OS + embedded COBOL SQL, CICS/IMS. Three files: `regles-mainframe-db2.md` (MF-1, MF-2, MF-5..7), `regles-db2-zos.md` (DB2-01..10), `regles-cobol-cics.md` (COBOL-01..09). Load only when Db2/z/OS/COBOL/CICS is involved |
 
 ## How an agent uses the package
@@ -74,8 +76,8 @@ each line points to the reference rule (GEN-1, SQL-5, RC-3…). The numbers come
 from a former list of 25 and stay stable when the order changes; findings cite
 the reference ID.
 
-SQL Server has no dedicated rules: the agent applies the generic rules and
-states the limit.
+SQL Server has its own rules in `09-sqlserver/` (MSSQL prefix), loaded on top
+of the generic rules.
 
 ## Eco-design rationale and technical debt
 
