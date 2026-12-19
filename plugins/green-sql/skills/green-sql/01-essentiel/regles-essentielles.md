@@ -17,6 +17,7 @@ Travail répété par ligne ou lecture inutile sur un chemin fréquent.
 | — | Écrire par lots plutôt que ligne à ligne | GEN-6 (`02-requetes/regles-generiques.md`) |
 | 1 | Projeter les colonnes utiles | SQL-5 (`02-requetes/regles-sql.md`) |
 | 2 | Rendre les filtres sargables | RC-3 (`03-conception/regles-complexes.md`) |
+| 23 | Éviter les conversions implicites de type | GEN-8 (`02-requetes/regles-generiques.md`) |
 | 5 | Index ciblés, décisions vérifiables | IDX-2 et IDX-3 (`03-conception/regles-index.md`) |
 | 11 | [Oracle] `BULK COLLECT` + `FORALL` bornés en PL/SQL | PLSQL-1 (`04-plsql/regles-plsql.md`) |
 | 12 | Frontière de transaction selon le contrat métier | GEN-7 (`02-requetes/regles-generiques.md`) |
@@ -34,7 +35,6 @@ Travail répété par ligne ou lecture inutile sur un chemin fréquent.
 | 14 | [Oracle] `TRUNCATE` : opération DDL, autorisation requise | PA-12 (`06-avance/pratiques-avancees.md`) |
 | 20 | [Oracle] INSERT multitable pour l'ETL | SQL-9 (`02-requetes/regles-sql.md`) |
 | 22 | [Oracle] Partitionnement justifié par des mesures | SGBD-6 (`05-sgbd-oracle/regles-sgbd.md`) |
-| 23 | Éviter les conversions implicites de type | GEN-8 (`02-requetes/regles-generiques.md`) |
 | 24 | [Oracle] Statistiques à jour, collecte raisonnée | SGBD-4 (`05-sgbd-oracle/regles-sgbd.md`) |
 
 ## TIER 3 — Impact Bas ✅ (réglages à appliquer seulement sur mesure du problème)

@@ -17,6 +17,7 @@ Repeated per-row work or useless reads on a hot path.
 | — | Batched writes rather than row by row | GEN-6 (`02-requetes/regles-generiques.md`) |
 | 1 | Project only the columns you need | SQL-5 (`02-requetes/regles-sql.md`) |
 | 2 | Make filters sargable | RC-3 (`03-conception/regles-complexes.md`) |
+| 23 | Avoid implicit type conversions | GEN-8 (`02-requetes/regles-generiques.md`) |
 | 5 | Targeted indexes, verifiable decisions | IDX-2 and IDX-3 (`03-conception/regles-index.md`) |
 | 11 | [Oracle] Bounded `BULK COLLECT` + `FORALL` in PL/SQL | PLSQL-1 (`04-plsql/regles-plsql.md`) |
 | 12 | Transaction boundary from the business contract | GEN-7 (`02-requetes/regles-generiques.md`) |
@@ -34,7 +35,6 @@ Repeated per-row work or useless reads on a hot path.
 | 14 | [Oracle] `TRUNCATE`: DDL operation, authorization required | PA-12 (`06-avance/pratiques-avancees.md`) |
 | 20 | [Oracle] Multitable INSERT for ETL | SQL-9 (`02-requetes/regles-sql.md`) |
 | 22 | [Oracle] Partitioning justified by measurements | SGBD-6 (`05-sgbd-oracle/regles-sgbd.md`) |
-| 23 | Avoid implicit type conversions | GEN-8 (`02-requetes/regles-generiques.md`) |
 | 24 | [Oracle] Up-to-date statistics, reasoned collection | SGBD-4 (`05-sgbd-oracle/regles-sgbd.md`) |
 
 ## TIER 3 — Low impact ✅ (settings to apply only once the problem is measured)

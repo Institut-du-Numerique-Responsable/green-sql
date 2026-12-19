@@ -59,7 +59,9 @@ the answer matches the expected behavior and follows the report format of
 
 | Date | Host | Host version | Model | Language | Scenario | Result | Limits |
 |---|---|---|---|---|---|---|---|
-| — | — | — | — | — | — | not tested | — |
+| 2026-12-19 | Claude Code subagent that read the skill files from disk | not recorded | claude-fable-5-2 | FR | PostgreSQL 16 API code: N+1, deep OFFSET, `SELECT *` with jsonb, `NOT IN` on a nullable column, `TO_CHAR` predicate, one sound query | 5 of 5 planted defects found; sound query reported as no finding; every gain classified; no invented measurement | One run, judged by the author's assistant. Tests rule content and routing, not host triggering. The agent loaded 8 files |
+| 2026-12-19 | Claude Code subagent that read the skill files from disk | not recorded | claude-fable-5-2 | EN | Oracle 19c batch: row-by-row loop with COMMIT per row, `NOLOGGING` used as an alias, implicit conversion on an indexed VARCHAR2, one sound query | 4 of 4 planted defects found; sound query reported as no finding; no DDL run | One run, same limits. The agent loaded 12 files, about 50 KB. Both runs listed unclear instructions, fixed the same day |
+| — | Mistral Vibe, Codex, Claude app | — | — | — | — | not tested | — |
 
 Policy: no commit/push is required by tests or by the skill; the user keeps
 control of commits. Preserve author `gridboy`.

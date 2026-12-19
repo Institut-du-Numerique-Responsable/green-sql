@@ -9,8 +9,8 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 **Rule**:
 - **B-tree**: high cardinality, ranges (`BETWEEN`, `>`), `ORDER BY`, OLTP
 - **Bitmap**: low cardinality, data warehouse, read-only. A persistent index specific to Oracle: PostgreSQL and MySQL have none
-**GAIN**: B-tree on a high-cardinality column = O(log n) access. Bitmap in concurrent OLTP = locking and costly rebuilds. **Estimated with assumptions**.
-**Source**: DBA I 12-5 to 12-9.
+**GAIN**: B-tree on a high-cardinality column = O(log n) access. Bitmap in concurrent OLTP = locking and costly rebuilds. **Estimated with assumptions** depending on load.
+**Source**: DBA I 12-5 to 12-9; Oracle 19c, Indexes and Index-Organized Tables — https://docs.oracle.com/en/database/oracle/oracle-database/19/cncpt/indexes-and-index-organized-tables.html
 
 ### Rule IDX-2 — Index by predicate selectivity, not by principle
 **Problem**: each index slows writes (maintenance = redo) and takes disk — but a rare value, a composite index, a constraint or a covering query can justify an index even on a small table or a low-cardinality column.
@@ -20,7 +20,7 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 -- ✅ CREATE INDEX idx_emp_dept ON emp(deptno);  -- if WHERE deptno is frequent AND selective
 ```
 **GAIN**: each useless index = write cost with no benefit. **Unmeasured** by default.
-**Source**: DBA I 12-14 (guidelines).
+**Source**: DBA I 12-14 (guidelines); Oracle 19c, Managing Indexes — https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-indexes.html
 
 ### Rule IDX-3 — Drop an index only on proof
 **Problem**: a never-used index consumes storage and slows writes — but observed non-use does not prove uselessness.
@@ -32,19 +32,19 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 **Problem**: after many DELETE/INSERT, an index may be fragmented (partially empty blocks).
 **Rule**: do not prescribe periodic REBUILD/COALESCE by default. Measure the problem, recoverable space and operation costs/constraints (including ONLINE support per version). A fill factor alone does not justify a rebuild.
 **GAIN**: **unmeasured**; decide on measurements.
-**Source**: DBA I 12-22 to 12-25.
+**Source**: DBA I 12-22 to 12-25; Oracle 19c, Managing Indexes — https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-indexes.html
 
 ### Rule IDX-5 — Evaluate foreign-key indexing per engine
 **Problem**: without an index on the FK, some parent-table operations can lock the child table broadly.
-**Rule**: do not prescribe "always index FKs". Evaluate per engine, parent/child DML volume, contention, and an already-present composite index (a covered FK must not trigger a duplicate). Explain Oracle specifics without claiming identical locking in every engine.
+**Rule**: do not prescribe "always index FKs". Evaluate per engine, parent/child DML volume, contention, and an already-present composite index (a covered FK must not trigger a duplicate). Explain Oracle specifics without claiming identical locking in every engine. For Oracle, the documentation recommends indexing FKs, except when the parent key is never updated or deleted.
 **GAIN**: improved availability when justified. **Unmeasured** by default.
-**Source**: DBA I ch.13, Advanced SQL V1 ch.6.
+**Source**: DBA I ch.13, Advanced SQL V1 ch.6; Oracle 19c, Data Integrity — https://docs.oracle.com/en/database/oracle/oracle-database/19/cncpt/data-integrity.html
 
 ### Rule IDX-6 — Function-based index for equality on an expression
 **Problem**: `WHERE UPPER(last_name) = 'SMITH'` cannot use a plain B-tree index.
 **Rule**: create a function-based index `CREATE INDEX ... ON emp(UPPER(last_name))` — this helps an **equality** on `UPPER(col)`, but does not automatically turn `LIKE '%text%'` into a selective B-tree lookup. Preserve case, accents and search semantics.
 **GAIN**: full scan → possible index range scan on the expression. **Estimated with assumptions**.
-**Source**: Advanced SQL V1 6-24.
+**Source**: Advanced SQL V1 6-24; Oracle 19c, CREATE INDEX — https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/CREATE-INDEX.html
 
 ### Rule IDX-7 — Covering index, counting the write cost
 **Problem**: reading the table on top of the index = index + table access per row.
@@ -55,4 +55,4 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 --    SELECT deptno, SUM(sal) FROM emp GROUP BY deptno;  -- may read only the index
 ```
 **GAIN**: potentially zero table access. **Unmeasured** without a plan.
-**Source**: Oracle principle, DBA I ch.12.
+**Source**: Oracle principle, DBA I ch.12; Oracle 19c, Indexes and Index-Organized Tables — https://docs.oracle.com/en/database/oracle/oracle-database/19/cncpt/indexes-and-index-organized-tables.html

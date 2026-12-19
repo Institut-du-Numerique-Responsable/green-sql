@@ -26,7 +26,7 @@ ne pas les transposer à Oracle, PostgreSQL ou MySQL.
 
 ### MF-6 — Batch volumineux : tri externe et mémoire (Db2 z/OS)
 **Problème** : un tri de gros volume peut déborder en externe (datasets temporaires sur disque) = I/O massif.
-**Règle** : préférer un parcours déjà ordonné par index à un tri explicite quand le métier le permet. Sinon, faire vérifier par le DBA le dimensionnement du tri (sort pool, base de workfiles) à partir des débordements observés.
+**Règle** : préférer un parcours déjà ordonné par index à un tri explicite quand le métier le permet. Sinon, faire vérifier par le DBA le dimensionnement du tri à partir des débordements observés.
 **GAIN** : potentiellement moins d'I/O de tri externe. **Non mesuré** par défaut.
 **Source** : IBM, tri Db2 for z/OS — https://www.ibm.com/docs/en/db2-for-zos
 

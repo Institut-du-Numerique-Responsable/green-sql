@@ -39,7 +39,7 @@ Oracle (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`) vers ces moteurs, ni l'inverse
 **Problème** : utiliser SQLite pour "valider" des recommandations Oracle ou du PL/SQL est une erreur de méthode.
 **Règle** : SQLite peut illustrer une **propriété relationnelle** (perte de lignes d'un INNER JOIN, NULL et NOT IN, multiplicité d'un UNION). Il ne valide jamais un plan Oracle ni du PL/SQL. Toujours le dire explicitement.
 **GAIN** : rigueur méthodologique, pas un gain chiffré.
-**Source** : principe de validation (docs/measurement.md).
+**Source** : principe de validation.
 
 ### OPEN-8 — Repérer les requêtes au coût cumulé le plus élevé (PostgreSQL, MySQL)
 **Problème** : sans statistiques d'exécution, l'audit vise la requête la plus lente à l'unité, pas celle qui coûte le plus au total (fréquence × coût).
