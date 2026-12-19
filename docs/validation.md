@@ -62,4 +62,4 @@ the answer matches the expected behavior and follows the report format of
 | — | — | — | — | — | — | not tested | — |
 
 Policy: no commit/push is required by tests or by the skill; the user keeps
-control of commits. Preserve author `gridboy`; never commit as Codex/Mistral.
+control of commits. Preserve author `gridboy`.

@@ -23,7 +23,7 @@ Distributed under CeCILL v2.1 license (see LICENSE). Author attribution required
   <a href="#author--license"><img src="https://img.shields.io/badge/author-Guillaume%20Gallon%20(gridboy)-green.svg?style=for-the-badge" alt="Author"></a>
 </p>
 
-<p align="center"><strong>Website</strong>: <a href="https://gridboy.github.io/green-sql/en/">gridboy.github.io/green-sql/en</a></p>
+<p align="center"><strong>Website</strong>: <a href="https://institut-du-numerique-responsable.github.io/green-sql/en/">institut-du-numerique-responsable.github.io/green-sql/en</a></p>
 
 ---
 
@@ -104,7 +104,7 @@ holds instructions only, with no SQL engine and no automatic database connection
 **Claude Code, in one command** (plugin):
 
 ```
-/plugin install green-sql --marketplace gridboy/green-sql
+/plugin install green-sql --marketplace Institut-du-Numerique-Responsable/green-sql
 ```
 
 Or copy the folder, from the clone root:

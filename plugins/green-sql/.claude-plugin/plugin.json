@@ -7,8 +7,8 @@
     "name": "Guillaume Gallon (gridboy)",
     "url": "https://github.com/gridboy"
   },
-  "homepage": "https://gridboy.github.io/green-sql/",
-  "repository": "https://github.com/gridboy/green-sql",
+  "homepage": "https://institut-du-numerique-responsable.github.io/green-sql/",
+  "repository": "https://github.com/Institut-du-Numerique-Responsable/green-sql",
   "license": "CECILL-2.1",
   "keywords": [
     "sql",
@@ -23,8 +23,8 @@
     "audit"
   ],
   "icon": ".claude-plugin/icon.png",
-  "documentationUrl": "https://github.com/gridboy/green-sql#readme",
-  "supportUrl": "https://github.com/gridboy/green-sql/issues",
-  "privacyPolicyUrl": "https://github.com/gridboy/green-sql/blob/main/PRIVACY.md",
-  "termsOfServiceUrl": "https://github.com/gridboy/green-sql/blob/main/LICENSE"
+  "documentationUrl": "https://github.com/Institut-du-Numerique-Responsable/green-sql#readme",
+  "supportUrl": "https://github.com/Institut-du-Numerique-Responsable/green-sql/issues",
+  "privacyPolicyUrl": "https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/PRIVACY.md",
+  "termsOfServiceUrl": "https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/LICENSE"
 }

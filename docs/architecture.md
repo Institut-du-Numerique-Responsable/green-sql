@@ -101,7 +101,7 @@ package.
 | Mistral Vibe | `~/.vibe/skills/green-sql` | `/green-sql` |
 | Codex (OpenAI) | `~/.agents/skills/green-sql` | `$green-sql` |
 | Claude Code | `~/.claude/skills/green-sql` | `/green-sql` |
-| Claude Code (plugin) | `/plugin install green-sql --marketplace gridboy/green-sql` (marketplace in `.claude-plugin/`, plugin in `plugins/green-sql/`) | `/green-sql` |
+| Claude Code (plugin) | `/plugin install green-sql --marketplace Institut-du-Numerique-Responsable/green-sql` (marketplace in `.claude-plugin/`, plugin in `plugins/green-sql/`) | `/green-sql` |
 | Claude app (claude.ai, Desktop) | upload `dist/green-sql.zip` in Settings > Capabilities > Skills | automatic, from the description |
 | Claude API | upload `dist/green-sql.zip` to `/v1/skills` | `container.skills` in the request |
 

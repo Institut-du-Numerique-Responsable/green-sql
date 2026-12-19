@@ -13,4 +13,4 @@ collects, stores and sends no data. The queries, code and plans you give your
 agent stay under the terms of the host you use (Claude, Mistral Vibe, Codex).
 The agent writes nothing to a database during an audit.
 
-Contact : https://github.com/gridboy/green-sql/issues
+Contact : https://github.com/Institut-du-Numerique-Responsable/green-sql/issues
