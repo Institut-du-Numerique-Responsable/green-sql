@@ -14,6 +14,8 @@ Distributed under CeCILL v2.1 license (see LICENSE). Author attribution required
 
 <!-- Stickers / Badges -->
 <p align="center">
+  <a href="https://github.com/Institut-du-Numerique-Responsable/green-sql/releases/latest"><img src="https://img.shields.io/github/v/release/Institut-du-Numerique-Responsable/green-sql?style=for-the-badge" alt="Latest release"></a>
+  <a href="https://github.com/Institut-du-Numerique-Responsable/green-sql/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/Institut-du-Numerique-Responsable/green-sql/validate.yml?style=for-the-badge&label=validation" alt="Structure validation"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-CeCILL%20v2.1-blue.svg?style=for-the-badge" alt="Licence CeCILL v2.1"></a>
   <img src="https://img.shields.io/badge/type-Agent%20Skill-8A2BE2.svg?style=for-the-badge" alt="Agent Skill">
   <img src="https://img.shields.io/badge/Green%20IT-Lean%20SQL-00C853.svg?style=for-the-badge" alt="Green IT">
@@ -219,6 +221,13 @@ Oracle 9i courses (Introduction to SQL, Advanced SQL, PL/SQL Avancé, DBA
 Fundamentals I & II, Performance Tuning Guide) and Merise (Supinfo), cited but
 not redistributed, plus the official Oracle, PostgreSQL, MySQL, MariaDB and IBM
 documentation. Dated list: [`docs/sources.md`](docs/sources.md).
+
+## Contributing
+
+A wrong rule, a missing rule, a trial on a real database: see
+[CONTRIBUTING.md](CONTRIBUTING.md) (issues and pull requests in English are
+welcome). The most useful feedback is an audit compared with your own
+measurements.
 
 ## Author & License
 

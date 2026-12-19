@@ -100,16 +100,24 @@ une mesure montre le problème (chaînage observé, contention ITL…).
 Pour chaque constat, trié par impact :
 
 ```markdown
-### [Haut] orders_api.py:42 — requête N+1 sur customer
-- **Problème** : une requête `customer` par commande ouverte (~500 commandes par appel, ~20 000 appels/jour).
-- **SGBD / préconditions** : PostgreSQL 16 ; `customer.id` clé primaire ; `orders.customer_id` NOT NULL.
+### [Haut] stock_api.py:42 — requête N+1 sur warehouse
+- **Problème** : une requête `warehouse` par expédition en attente (~200 expéditions par appel, ~5 000 appels/jour).
+- **SGBD / préconditions** : PostgreSQL 16 ; `warehouse.id` clé primaire ; `shipment.warehouse_id` NOT NULL.
 - **Règle** : GEN-1 — Supprimer les requêtes N+1.
 - **Correction** :
-  SELECT o.id, c.name FROM orders o JOIN customer c ON c.id = o.customer_id WHERE o.status = 'open';
+  SELECT s.id, w.name FROM shipment s JOIN warehouse w ON w.id = s.warehouse_id WHERE s.status = 'pending';
 - **Vérification sémantique** : jointure sur clé unique et FK NOT NULL : mêmes lignes. Sinon LEFT JOIN.
-- **Gain** : ~10 M requêtes/jour évitées — estimé avec hypothèses (volumes déclarés) ; mesurer avec pg_stat_statements.
+- **Gain** : ~1 M requêtes/jour évitées — estimé avec hypothèses (volumes déclarés) ; mesurer avec pg_stat_statements.
 - **Compromis / risques** : aucun index ajouté ; vérifier le plan de la jointure.
 ```
+
+Cet exemple montre la forme. Ses chiffres, ses tables et sa jointure ne valent
+pas pour le code audité : repartir du schéma et des volumes réels.
+
+**Demande courte** (une requête isolée, une question précise) : donner d'abord
+la requête corrigée, puis une ligne par constat avec impact, règle, précondition
+et statut de preuve. Garder le format complet pour une revue de fichier ou de
+périmètre.
 
 Une correction qui exige un DDL ou un changement de journalisation reste une
 proposition, à exécuter hors audit. Sans nom de fichier (extrait collé), citer la

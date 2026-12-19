@@ -10,7 +10,7 @@
       "name": "green-sql",
       "source": "./plugins/green-sql",
       "description": "SQL eco-design skill: audit and optimize queries, PL/SQL and schemas for a lower resource footprint, findings ranked by real impact.",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "category": "development"
     }
   ]
