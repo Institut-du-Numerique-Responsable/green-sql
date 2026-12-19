@@ -23,7 +23,7 @@ milliseconds or MIPS into kWh/CO₂ without an explicit model.
 
 | Situation | Files to read |
 |---|---|
-| Slow query or query review, any engine | `01-essentiel/regles-essentielles.md`, `02-requetes/regles-generiques.md`, `02-requetes/regles-sql.md` |
+| Slow query or query review, any engine | `01-essentiel/regles-essentielles.md`, `02-requetes/regles-generiques.md`, `02-requetes/regles-sql.md`, `03-conception/regles-complexes.md` (RC-1 to RC-3: joins, sargable filters), `03-conception/regles-index.md` |
 | … on PostgreSQL, MySQL/MariaDB, SQLite | + `07-open/regles-open.md` |
 | … on Oracle | + `05-sgbd-oracle/regles-optimisation-oracle.md` |
 | Application or ORM code querying the database | `02-requetes/regles-generiques.md` (N+1, batches, pagination, pool, cache) |
@@ -31,12 +31,12 @@ milliseconds or MIPS into kWh/CO₂ without an explicit model.
 | Schema, DDL, indexes | `03-conception/regles-schema.md`, `03-conception/regles-index.md`, `03-conception/regles-complexes.md` |
 | PL/SQL | `04-plsql/regles-plsql.md`, `04-plsql/regles-plsql-avance.md` |
 | Oracle administration (tablespaces, statistics, NOLOGGING, partitioning) | `05-sgbd-oracle/regles-sgbd.md`, `06-avance/pratiques-avancees.md` |
-| Db2 for z/OS, COBOL, CICS, IMS | `08-mainframe/*` only (never 04–06) |
+| Db2 for z/OS, COBOL, CICS, IMS | `08-mainframe/*` and `02-requetes/regles-generiques.md` (never 04–06) |
 | SQL Server | generic rules only; state that no dedicated rules exist |
 | Explain the stakes, prioritize technical debt | `references/why-data-eco-design.md` |
 | Full audit | the files above, then `01-essentiel/checklist-audit.md` to check coverage |
 
-Rules tagged `[Oracle]`, folders 04–06 and rules `OR-`, `SGBD-`, `PL-`, `PLSQL-`
+Rules tagged `[Oracle]` or `(Oracle)`, folders 04–06 and rules `OR-`, `SGBD-`, `PL-`, `PLSQL-`
 apply to Oracle only. Never transpose a recommendation from one engine to
 another (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`, RUNSTATS…).
 
@@ -114,5 +114,5 @@ measurement protocol, and what was not verified.
 Prefixes: GEN (generic), SQL, SA (advanced SQL), IDX, SCH, RC (design),
 PLSQL, PL-A (PL/SQL), SGBD, OR, PA (Oracle), OPEN (open source), MF, DB2,
 COBOL (mainframe). Cite the reference rule ID in each finding. Each rule exists
-in one place only: numbers 1 to 25 in `01-essentiel/regles-essentielles.md`
-form an index ranked by impact that points to these IDs.
+in one place only: `01-essentiel/regles-essentielles.md`
+is an index ranked by impact that points to these IDs.

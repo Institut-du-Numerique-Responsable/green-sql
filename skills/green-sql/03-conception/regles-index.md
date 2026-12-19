@@ -4,11 +4,11 @@ Format : **Problème → Règle → Exemple → GAIN (avec statut de preuve) →
 
 ---
 
-### Règle IDX-1 — Choisir B-tree vs Bitmap selon le cas
+### Règle IDX-1 — Choisir B-tree vs Bitmap selon le cas (bitmap : Oracle)
 **Problème** : un mauvais type d'index = perfs médiocres ou contention.
 **Règle** :
 - **B-tree** : haute cardinalité, plages (`BETWEEN`, `>`), `ORDER BY`, OLTP
-- **Bitmap** : basse cardinalité (peu de valeurs distinctes), data warehouse, lecture seule
+- **Bitmap** : basse cardinalité (peu de valeurs distinctes), data warehouse, lecture seule. Index persistant propre à Oracle : PostgreSQL et MySQL n'en ont pas
 **GAIN** : B-tree sur colonne à haute cardinalité = accès O(log n). Bitmap en OLTP concurrent = verrous et rebuild coûteux. **Estimé avec hypothèses** selon la charge.
 **Source** : DBA I 12-5 à 12-9.
 
@@ -24,11 +24,11 @@ Format : **Problème → Règle → Exemple → GAIN (avec statut de preuve) →
 
 ### Règle IDX-3 — Supprimer un index uniquement sur preuve
 **Problème** : un index jamais utilisé consomme stockage et ralentit les écritures — mais l'absence d'utilisation observée ne prouve pas l'inutilité.
-**Règle** : auditer (`V$OBJECT_USAGE`, stats d'utilisation) en vérifiant la **période d'observation**, les traitements rares, les contraintes PK/UNIQUE, les dépendances FK et la concurrence. Proposer une suppression avec preuve, validation et retour arrière ; **ne jamais exécuter un DROP INDEX pendant un audit**.
-**GAIN** : espace disque libéré + écritures accélérées, une fois la preuve faite. **Non mesuré** ; retirer tout ratio fictif (ex. « 20 % d'I/O économisé »).
-**Source** : DBA I 12-30.
+**Règle** : auditer l'usage avec la vue du moteur (Oracle : `DBA_OBJECT_USAGE` si le suivi `MONITORING USAGE` est déjà actif, `V$OBJECT_USAGE` avant 12c ; PostgreSQL : `pg_stat_user_indexes.idx_scan` ; MySQL : `sys.schema_unused_indexes`), en vérifiant la **période d'observation**, les traitements rares, les contraintes PK/UNIQUE, les dépendances FK et la concurrence. Proposer une suppression avec preuve, validation et retour arrière ; **ne jamais exécuter un DROP INDEX pendant un audit**.
+**GAIN** : espace disque libéré + écritures accélérées, une fois la preuve faite. **Non mesuré** : mesurer la taille de l'index et le coût des écritures avant/après.
+**Source** : DBA I 12-30 ; Oracle, DBA_OBJECT_USAGE — https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/DBA_OBJECT_USAGE.html ; PostgreSQL, Cumulative Statistics System — https://www.postgresql.org/docs/current/monitoring-stats.html ; MySQL, schema_unused_indexes — https://dev.mysql.com/doc/refman/8.4/en/sys-schema-unused-indexes.html
 
-### Règle IDX-4 — Rebuild/Coalesce uniquement sur mesure du problème
+### Règle IDX-4 — Rebuild/Coalesce uniquement sur mesure du problème (Oracle)
 **Problème** : après beaucoup de DELETE/INSERT, un index peut être fragmenté (blocs partiellement vides).
 **Règle** : ne pas prescrire de REBUILD/COALESCE périodique par défaut. Mesurer le problème, l'espace récupérable et les coûts/contraintes de l'opération (y compris support de ONLINE selon la version). Un taux de remplissage ne suffit pas à justifier une reconstruction.
 **GAIN** : **non mesuré** ; décider sur mesures.

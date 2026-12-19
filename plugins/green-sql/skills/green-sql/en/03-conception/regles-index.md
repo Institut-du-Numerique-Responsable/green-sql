@@ -4,11 +4,11 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 
 ---
 
-### Rule IDX-1 — Choose B-tree vs Bitmap per case
+### Rule IDX-1 — Choose B-tree vs Bitmap per case (bitmap: Oracle)
 **Problem**: the wrong index type = poor performance or contention.
 **Rule**:
 - **B-tree**: high cardinality, ranges (`BETWEEN`, `>`), `ORDER BY`, OLTP
-- **Bitmap**: low cardinality, data warehouse, read-only
+- **Bitmap**: low cardinality, data warehouse, read-only. A persistent index specific to Oracle: PostgreSQL and MySQL have none
 **GAIN**: B-tree on a high-cardinality column = O(log n) access. Bitmap in concurrent OLTP = locking and costly rebuilds. **Estimated with assumptions**.
 **Source**: DBA I 12-5 to 12-9.
 
@@ -24,11 +24,11 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 
 ### Rule IDX-3 — Drop an index only on proof
 **Problem**: a never-used index consumes storage and slows writes — but observed non-use does not prove uselessness.
-**Rule**: audit (`V$OBJECT_USAGE`, usage stats) checking the **observation window**, rare jobs, PK/UNIQUE constraints, FK dependencies and concurrency. Propose a drop with proof, validation and rollback; **never run a DROP INDEX during an audit**.
-**GAIN**: freed disk + faster writes, once proven. **Unmeasured**; remove any fabricated ratio (e.g. "20% I/O saved").
-**Source**: DBA I 12-30.
+**Rule**: audit usage with the engine's view (Oracle: `DBA_OBJECT_USAGE` if `MONITORING USAGE` tracking is already on, `V$OBJECT_USAGE` before 12c; PostgreSQL: `pg_stat_user_indexes.idx_scan`; MySQL: `sys.schema_unused_indexes`), checking the **observation window**, rare jobs, PK/UNIQUE constraints, FK dependencies and concurrency. Propose a drop with proof, validation and rollback; **never run a DROP INDEX during an audit**.
+**GAIN**: freed disk + faster writes, once proven. **Unmeasured**: measure index size and write cost before/after.
+**Source**: DBA I 12-30; Oracle, DBA_OBJECT_USAGE — https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/DBA_OBJECT_USAGE.html; PostgreSQL, Cumulative Statistics System — https://www.postgresql.org/docs/current/monitoring-stats.html; MySQL, schema_unused_indexes — https://dev.mysql.com/doc/refman/8.4/en/sys-schema-unused-indexes.html
 
-### Rule IDX-4 — Rebuild/Coalesce only when the problem is measured
+### Rule IDX-4 — Rebuild/Coalesce only when the problem is measured (Oracle)
 **Problem**: after many DELETE/INSERT, an index may be fragmented (partially empty blocks).
 **Rule**: do not prescribe periodic REBUILD/COALESCE by default. Measure the problem, recoverable space and operation costs/constraints (including ONLINE support per version). A fill factor alone does not justify a rebuild.
 **GAIN**: **unmeasured**; decide on measurements.

@@ -18,7 +18,7 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 **Source**: Merise ch.1.2.
 
 ### Rule SCH-3 — Right-sized data types (no universal physical claim)
-**Problem**: oversized types define the domain poorly and may affect some buffers and estimates. Claiming that a type "saves N bytes" without considering the engine is wrong.
+**Problem**: oversized types define the domain poorly and may affect some buffers and estimates. The declared size does not tell the space used: that depends on the engine.
 **Rule**: use the smallest type that fits the business domain (`DATE` rather than a string for a date, `VARCHAR2(50)`/`VARCHAR(50)` rather than `VARCHAR2(4000)`/`TEXT` when 50 is enough, `NUMBER(3)` for a small integer). Measure the real effect: depending on the engine, storage is variable, compressed or out of line. Oracle `VARCHAR2` and `NUMBER` store **variable-length** values: declaring 4000 instead of 50 does not reserve 4000 bytes per row. PostgreSQL moves large values out of line (TOAST). `NOT NULL` expresses a business constraint (SCH-4); its physical effect depends on the engine. Check the data before any domain reduction.
 **GAIN**: **unmeasured**: no reduction of declared size is an automatic physical saving.
 **Source**: DBA I ch.11; Oracle, Data Types; PostgreSQL, TOAST; MySQL, storage requirements.
@@ -37,6 +37,6 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 
 ### Rule SCH-6 — Denormalize with discernment (justified by load, not a universal threshold)
 **Problem**: frequent joins cost I/O on every read.
-**Rule**: denormalize (stored computed column, materialized view) justifying by **workload**, maintenance costs, freshness and consistency constraints — remove the universal "read/write > 100:1" threshold. Document the choice.
+**Rule**: denormalize (stored computed column, materialized view) justifying by **workload**, maintenance costs, freshness and consistency constraints. No read/write ratio is enough on its own to justify it. Document the choice.
 **GAIN**: possibly one access instead of two per displayed row. Trade-off: accepted write cost. **Unmeasured** by default.
 **Source**: b10736 (Data Warehousing), Merise ch.1.2.

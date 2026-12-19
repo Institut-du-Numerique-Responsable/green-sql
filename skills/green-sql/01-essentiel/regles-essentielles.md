@@ -1,6 +1,6 @@
-# Règles essentielles — Top 25 de l'écoconception SQL/SGBD
+# Règles essentielles de l'écoconception SQL/SGBD — index par impact
 
-Index des 25 règles à examiner en premier, classées par impact (voir la grille d'impact de `SKILL.md`, section 3). Chaque ligne renvoie à la règle de référence : ouvrir le fichier indiqué pour le problème, l'exemple, le statut de preuve du gain et la source. Les numéros 1 à 25 restent stables ; l'ordre suit l'impact, pas la numérotation.
+Index des règles à examiner en premier, classées par impact (voir la grille d'impact de `SKILL.md`, section 3). Chaque ligne renvoie à la règle de référence : ouvrir le fichier indiqué pour le problème, l'exemple, le statut de preuve du gain et la source. Les numéros viennent d'une ancienne liste de 25 et restent stables ; l'ordre suit l'impact, pas la numérotation. Les règles sans numéro ont été ajoutées depuis.
 
 **Portée** : les règles marquées `[Oracle]` ne valent que pour Oracle. Les autres sont des principes portables : vérifier la syntaxe et le comportement du moteur cible.
 
@@ -34,14 +34,14 @@ Travail répété par ligne ou lecture inutile sur un chemin fréquent.
 | 14 | [Oracle] `TRUNCATE` : opération DDL, autorisation requise | PA-12 (`06-avance/pratiques-avancees.md`) |
 | 20 | [Oracle] INSERT multitable pour l'ETL | SQL-9 (`02-requetes/regles-sql.md`) |
 | 22 | [Oracle] Partitionnement justifié par des mesures | SGBD-6 (`05-sgbd-oracle/regles-sgbd.md`) |
-| 23 | Éviter les conversions implicites de type | PA-10 (`06-avance/pratiques-avancees.md`) |
+| 23 | Éviter les conversions implicites de type | GEN-8 (`02-requetes/regles-generiques.md`) |
 | 24 | [Oracle] Statistiques à jour, collecte raisonnée | SGBD-4 (`05-sgbd-oracle/regles-sgbd.md`) |
 
 ## TIER 3 — Impact Bas ✅ (réglages à appliquer seulement sur mesure du problème)
 
 | N° | Règle | Référence |
 |---|---|---|
-| 9 | [Oracle] ASSM sur les tablespaces compatibles | SGBD-1 (`05-sgbd-oracle/regles-sgbd.md`) |
+| 9, 25 | [Oracle] Tablespaces en `EXTENT MANAGEMENT LOCAL` + ASSM quand compatible | SGBD-1 (`05-sgbd-oracle/regles-sgbd.md`) |
 | 10 | [Oracle] PCTFREE adapté à la croissance réelle | RC-4 (`03-conception/regles-complexes.md`) |
 | 15 | Types de données au plus juste | SCH-3 (`03-conception/regles-schema.md`) |
 | 16 | [Oracle] Tablespace read-only pour les archives, avec sauvegarde initiale | SGBD-8 (`05-sgbd-oracle/regles-sgbd.md`) |
@@ -49,7 +49,6 @@ Travail répété par ligne ou lecture inutile sur un chemin fréquent.
 | 18 | [Oracle] Shared Server pour de nombreuses connexions courtes | PA-7 (`06-avance/pratiques-avancees.md`) |
 | 19 | [Oracle] Tables temporaires globales pour résultats intermédiaires | PA-8 (`06-avance/pratiques-avancees.md`) |
 | 21 | [Oracle] `NOLOGGING` + chargement direct-path, scénario autorisé uniquement | SGBD-7 (`05-sgbd-oracle/regles-sgbd.md`) |
-| 25 | [Oracle] Tablespaces en `EXTENT MANAGEMENT LOCAL` | SGBD-1 (`05-sgbd-oracle/regles-sgbd.md`) |
 
 ---
 

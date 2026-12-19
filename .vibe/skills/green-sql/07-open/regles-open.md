@@ -14,7 +14,7 @@ Oracle (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`) vers ces moteurs, ni l'inverse
 
 ### OPEN-2 — Index partiels et couvrants (PostgreSQL)
 **Problème** : un index classique couvre toute la table, y compris les lignes jamais filtrées.
-**Règle** : créer un index **partiel** (`CREATE INDEX ... WHERE <prédicat fréquent>`) ou couvrant (`INCLUDE (...)`) quand le prédicat est stable. Vérifier que la requête correspond bien au prédicat partiel.
+**Règle** : créer un index **partiel** (`CREATE INDEX ... WHERE <prédicat fréquent>`) ou couvrant (`INCLUDE (...)`, PostgreSQL ≥ 11) quand le prédicat est stable. Vérifier que la requête correspond bien au prédicat partiel.
 **Exemple** :
 ```sql
 -- ✅ CREATE INDEX idx_orders_pending ON orders (created_at) WHERE status = 'pending';
@@ -40,3 +40,27 @@ Oracle (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`) vers ces moteurs, ni l'inverse
 **Règle** : SQLite peut illustrer une **propriété relationnelle** (perte de lignes d'un INNER JOIN, NULL et NOT IN, multiplicité d'un UNION). Il ne valide jamais un plan Oracle ni du PL/SQL. Toujours le dire explicitement.
 **GAIN** : rigueur méthodologique, pas un gain chiffré.
 **Source** : principe de validation (docs/measurement.md).
+
+### OPEN-8 — Repérer les requêtes au coût cumulé le plus élevé (PostgreSQL, MySQL)
+**Problème** : sans statistiques d'exécution, l'audit vise la requête la plus lente à l'unité, pas celle qui coûte le plus au total (fréquence × coût).
+**Règle** : lire, sans rien modifier, les statistiques cumulées par requête normalisée. PostgreSQL : `pg_stat_statements` (`calls`, `total_exec_time`, nommé `total_time` avant la version 13, `rows`, `shared_blks_read`). MySQL : `performance_schema.events_statements_summary_by_digest` (`COUNT_STAR`, `SUM_TIMER_WAIT`). Trier par coût total et noter la période couverte depuis la dernière remise à zéro. `pg_stat_statements` est une extension à précharger : si elle manque, proposer son activation sans l'installer pendant un audit.
+**GAIN** : la fréquence d'exécution devient **mesurée** au lieu d'estimée, et le classement par impact (`SKILL.md`, section 3) repose sur des données.
+**Source** : PostgreSQL, pg_stat_statements — https://www.postgresql.org/docs/current/pgstatstatements.html ; MySQL, Statement Summary Tables — https://dev.mysql.com/doc/refman/8.4/en/performance-schema-statement-summary-tables.html
+
+### OPEN-9 — Lignes mortes et nettoyage (PostgreSQL)
+**Problème** : chaque `UPDATE` ou `DELETE` laisse une version morte de la ligne. Tant que VACUUM ne l'a pas nettoyée, elle occupe la table et ses index, et les parcours la lisent.
+**Règle** : sur les tables très modifiées, lire `pg_stat_user_tables` (`n_dead_tup`, `n_live_tup`, `last_autovacuum`). Chercher ce qui retarde le nettoyage : une transaction longue, ou un réglage d'autovacuum trop lâche pour la table. Proposer un réglage par table plutôt qu'un `VACUUM FULL`, qui réécrit la table sous verrou exclusif et ne s'exécute jamais pendant un audit. Un VACUUM simple rend l'espace réutilisable dans la table ; il le rend rarement au système de fichiers.
+**GAIN** : pages lues et stockage réduits sur les tables concernées. **Non mesuré** par défaut ; mesurer la taille de la table et les lignes mortes avant/après.
+**Source** : PostgreSQL, Routine Vacuuming — https://www.postgresql.org/docs/current/routine-vacuuming.html ; Cumulative Statistics System — https://www.postgresql.org/docs/current/monitoring-stats.html
+
+### OPEN-10 — Clé primaire courte sous InnoDB (MySQL/MariaDB)
+**Problème** : InnoDB range la table selon sa clé primaire (index clusterisé), et chaque enregistrement d'index secondaire contient les colonnes de cette clé. Une clé primaire longue grossit tous les index secondaires.
+**Règle** : garder une clé primaire courte sur les tables qui portent plusieurs index secondaires (voir SCH-5 pour les UUID). Changer une clé primaire reconstruit la table : proposer le changement et le mesurer sur une copie, sans rien exécuter pendant un audit.
+**GAIN** : index secondaires plus petits. **Estimé avec hypothèses** : taille de la clé × nombre de lignes × nombre d'index secondaires.
+**Source** : MySQL, Clustered and Secondary Indexes — https://dev.mysql.com/doc/refman/8.4/en/innodb-index-types.html
+
+### OPEN-11 — SQLite : regrouper les écritures dans une transaction
+**Problème** : hors transaction explicite, chaque instruction d'écriture forme sa propre transaction, et SQLite attend que les données soient sur le disque avant de la terminer. N `INSERT` isolés coûtent N synchronisations disque.
+**Règle** : entourer les écritures en série de `BEGIN` … `COMMIT`, la frontière suivant le contrat métier (GEN-7). Le mode WAL (`PRAGMA journal_mode=WAL`) laisse les lecteurs travailler pendant une écriture ; ce réglage persiste dans le fichier : le proposer, ne pas le changer pendant un audit. Lire le plan avec `EXPLAIN QUERY PLAN`.
+**GAIN** : N synchronisations disque → 1 par transaction. **Estimé avec hypothèses** ; mesurer la durée d'un lot avant/après.
+**Source** : SQLite, FAQ « INSERT is really slow » — https://www.sqlite.org/faq.html#q19 ; Write-Ahead Logging — https://www.sqlite.org/wal.html ; EXPLAIN QUERY PLAN — https://www.sqlite.org/eqp.html

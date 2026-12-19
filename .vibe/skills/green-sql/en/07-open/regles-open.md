@@ -14,7 +14,7 @@ These rules concern **open-source** engines; do not transpose Oracle recommendat
 
 ### OPEN-2 — Partial and covering indexes (PostgreSQL)
 **Problem**: a plain index covers the whole table, including rows never filtered on.
-**Rule**: create a **partial** index (`CREATE INDEX ... WHERE <frequent predicate>`) or a covering one (`INCLUDE (...)`) when the predicate is stable. Check that the query actually matches the partial predicate.
+**Rule**: create a **partial** index (`CREATE INDEX ... WHERE <frequent predicate>`) or a covering one (`INCLUDE (...)`, PostgreSQL ≥ 11) when the predicate is stable. Check that the query actually matches the partial predicate.
 **Example**:
 ```sql
 -- ✅ CREATE INDEX idx_orders_pending ON orders (created_at) WHERE status = 'pending';
@@ -40,3 +40,27 @@ These rules concern **open-source** engines; do not transpose Oracle recommendat
 **Rule**: SQLite can illustrate a **relational property** (rows lost by an INNER JOIN, NULL and NOT IN, UNION multiplicity). It never validates an Oracle plan or PL/SQL. Always state this explicitly.
 **GAIN**: methodological rigor, not a quantified gain.
 **Source**: validation principle (docs/measurement.md).
+
+### OPEN-8 — Find the queries with the highest cumulative cost (PostgreSQL, MySQL)
+**Problem**: without execution statistics, the audit targets the slowest single query, not the one that costs the most in total (frequency × cost).
+**Rule**: read, without changing anything, the cumulative statistics per normalized query. PostgreSQL: `pg_stat_statements` (`calls`, `total_exec_time`, named `total_time` before version 13, `rows`, `shared_blks_read`). MySQL: `performance_schema.events_statements_summary_by_digest` (`COUNT_STAR`, `SUM_TIMER_WAIT`). Sort by total cost and note the period covered since the last reset. `pg_stat_statements` is an extension that must be preloaded: if it is missing, propose enabling it without installing it during an audit.
+**GAIN**: execution frequency becomes **measured** instead of estimated, and the impact ranking (`SKILL.md`, section 3) rests on data.
+**Source**: PostgreSQL, pg_stat_statements — https://www.postgresql.org/docs/current/pgstatstatements.html; MySQL, Statement Summary Tables — https://dev.mysql.com/doc/refman/8.4/en/performance-schema-statement-summary-tables.html
+
+### OPEN-9 — Dead rows and cleanup (PostgreSQL)
+**Problem**: every `UPDATE` or `DELETE` leaves a dead version of the row. Until VACUUM cleans it, it takes space in the table and its indexes, and scans read it.
+**Rule**: on heavily modified tables, read `pg_stat_user_tables` (`n_dead_tup`, `n_live_tup`, `last_autovacuum`). Look for what delays cleanup: a long transaction, or autovacuum settings too loose for the table. Propose a per-table setting rather than a `VACUUM FULL`, which rewrites the table under an exclusive lock and never runs during an audit. A plain VACUUM makes the space reusable inside the table; it rarely returns it to the file system.
+**GAIN**: fewer pages read and less storage on the tables concerned. **Unmeasured** by default; measure table size and dead rows before/after.
+**Source**: PostgreSQL, Routine Vacuuming — https://www.postgresql.org/docs/current/routine-vacuuming.html; Cumulative Statistics System — https://www.postgresql.org/docs/current/monitoring-stats.html
+
+### OPEN-10 — Short primary key under InnoDB (MySQL/MariaDB)
+**Problem**: InnoDB stores the table in primary-key order (clustered index), and each secondary index record contains the primary key columns. A long primary key enlarges every secondary index.
+**Rule**: keep the primary key short on tables that carry several secondary indexes (see SCH-5 for UUIDs). Changing a primary key rebuilds the table: propose the change and measure it on a copy, without running anything during an audit.
+**GAIN**: smaller secondary indexes. **Estimated with assumptions**: key size × row count × number of secondary indexes.
+**Source**: MySQL, Clustered and Secondary Indexes — https://dev.mysql.com/doc/refman/8.4/en/innodb-index-types.html
+
+### OPEN-11 — SQLite: group writes in one transaction
+**Problem**: outside an explicit transaction, each write statement is its own transaction, and SQLite waits for the data to reach the disk before ending it. N separate `INSERT`s cost N disk syncs.
+**Rule**: wrap a series of writes in `BEGIN` … `COMMIT`, the boundary following the business contract (GEN-7). WAL mode (`PRAGMA journal_mode=WAL`) lets readers work during a write; the setting persists in the file: propose it, do not change it during an audit. Read the plan with `EXPLAIN QUERY PLAN`.
+**GAIN**: N disk syncs → 1 per transaction. **Estimated with assumptions**; measure the duration of a batch before/after.
+**Source**: SQLite, FAQ "INSERT is really slow" — https://www.sqlite.org/faq.html#q19; Write-Ahead Logging — https://www.sqlite.org/wal.html; EXPLAIN QUERY PLAN — https://www.sqlite.org/eqp.html

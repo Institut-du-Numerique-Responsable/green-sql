@@ -30,7 +30,7 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 
 ### PA-7 — Shared Server: distinguish PGA/UGA/SGA (Oracle)
 **Problem**: N connections in dedicated server mode = N processes = N × PGA in memory.
-**Rule**: consider Shared Server for many short connections, distinguishing PGA, UGA and SGA. Do not claim a universal percentage (e.g. "90% memory saved"). Compare with application pooling (GEN-4) and load constraints.
+**Rule**: consider Shared Server for many short connections, distinguishing PGA, UGA and SGA. Measure memory per session before quoting a gain. Compare with application pooling (GEN-4) and load constraints.
 **GAIN**: process memory replaced by a shared pool. **Estimated with assumptions** depending on load.
 **Source**: DBA II ch.5.
 
@@ -39,17 +39,6 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 **Rule**: `CREATE GLOBAL TEMPORARY TABLE ... ON COMMIT PRESERVE ROWS` (or `DELETE ROWS`) to reuse an intermediate result. Account for population cost, temp/undo, duration (session or transaction) and cleanup with pooling. Reusing a result is not free.
 **GAIN**: potentially fewer rescans of the source, minus the GTT cost. **Unmeasured**.
 **Source**: DBA I 11-17.
-
-### PA-10 — Avoid implicit type conversions
-**Problem**: comparing a column with a value of another type (`NUMBER` with a string, string with a number) can prevent index use. The engine does not always convert the same operand: Oracle generally converts the string to NUMBER, so a text column compared with a number loses its index.
-**Rule**: use binds of the right type, inspect the plan's predicates, handle conversions of text columns to NUMBER and data errors explicitly.
-**Example**:
-```sql
--- ❌ WHERE phone_txt = 0612345678     -- text column converted: index ignored
--- ✅ WHERE phone_txt = '0612345678'
-```
-**GAIN**: usable index = potentially reduced I/O. **Unmeasured** by default.
-**Source**: Intro SQL I/II; Oracle, Data Types.
 
 ### PA-12 — `TRUNCATE`: DDL with transactional effects, authorization required (Oracle)
 **Problem**: `DELETE FROM t` deletes row by row (redo/undo per row). But `TRUNCATE` on an ordinary table is a **DDL** operation: different transactional effects, no simple rollback, not the same triggers and constraints as a DELETE.

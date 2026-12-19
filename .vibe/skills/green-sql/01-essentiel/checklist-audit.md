@@ -63,8 +63,12 @@ justifier ou corriger, et classer chaque gain (mesuré / estimé / non mesuré).
 - [ ] `ANALYZE TABLE` après chargements massifs significatifs (MySQL/MariaDB)
 - [ ] Frontière de commit selon le contrat métier (pas de nombre fixe)
 - [ ] SQLite utilisé uniquement pour illustrer une propriété relationnelle, jamais pour valider un plan Oracle/PL/SQL
+- [ ] Requêtes au coût cumulé le plus élevé identifiées (`pg_stat_statements`, `events_statements_summary_by_digest`)
+- [ ] PostgreSQL : lignes mortes et autovacuum surveillés, aucune transaction longue ne bloque le nettoyage
+- [ ] MySQL/InnoDB : clé primaire courte, poids reporté sur chaque index secondaire vérifié
+- [ ] SQLite : écritures en série regroupées dans une transaction
 
-## Mainframe (DB2 for z/OS, COBOL/CICS/IMS)
+## Mainframe (Db2 for z/OS, COBOL/CICS/IMS)
 - [ ] `RUNSTATS` ciblé (HISTOGRAM si distribution skewed), collecte raisonnée
 - [ ] Plan lu via EXPLAIN / PLAN_TABLE ; plan estimé distingué des mesures réelles
 - [ ] Variables hôtes (bind) avec types cohérents pour partager le plan

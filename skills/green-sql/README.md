@@ -36,7 +36,7 @@ une accélération ne prouve pas une économie d'énergie.
 green-sql/
 ├── SKILL.md            ← point d'entrée : routage, procédure, grille d'impact, format du rapport
 ├── README.md           ← ce fichier
-├── 01-essentiel/       ← index des 25 règles essentielles par impact + checklist d'audit
+├── 01-essentiel/       ← index des règles essentielles par impact + checklist d'audit
 ├── 02-requetes/        ← règles génériques tous moteurs (GEN), SQL de base et avancé
 ├── 03-conception/      ← schéma Merise, index, structure physique
 ├── 04-plsql/           ← PL/SQL de base et avancé

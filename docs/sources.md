@@ -85,6 +85,34 @@ that points to these reference rules.
 For any corrected recommendation, give the precise URL, the version and the
 consultation date.
 
+## Audit corrections (2026-12-19)
+
+Rules merged or renamed, with every nuance kept: PA-10 → GEN-8 (implicit type
+conversions apply to every engine), PL-A4 → PLSQL-3, PL-A8 → PLSQL-4,
+OR-8 → OR-2. New rules OPEN-8 to OPEN-11. Sources consulted 2026-12-19:
+
+- MySQL 8.4, Row Constructor Expression Optimization (GEN-2): https://dev.mysql.com/doc/refman/8.4/en/row-constructor-optimization.html
+  A row constructor that does not cover an index prefix makes less complete use
+  of the index than the equivalent expanded expression.
+- MySQL 8.4, Type Conversion in Expression Evaluation (GEN-8): https://dev.mysql.com/doc/refman/8.4/en/type-conversion.html
+  Comparing a string column with a number prevents index lookups on that column.
+- Oracle 19c, DBA_OBJECT_USAGE (IDX-3): https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/DBA_OBJECT_USAGE.html
+- PostgreSQL, Cumulative Statistics System (IDX-3, OPEN-9): https://www.postgresql.org/docs/current/monitoring-stats.html
+- MySQL 8.4, schema_unused_indexes (IDX-3): https://dev.mysql.com/doc/refman/8.4/en/sys-schema-unused-indexes.html
+  Meaningful only once the server has run a representative workload.
+- PostgreSQL, pg_stat_statements (OPEN-8): https://www.postgresql.org/docs/current/pgstatstatements.html
+- MySQL 8.4, Statement Summary Tables (OPEN-8): https://dev.mysql.com/doc/refman/8.4/en/performance-schema-statement-summary-tables.html
+- PostgreSQL, Routine Vacuuming (OPEN-9): https://www.postgresql.org/docs/current/routine-vacuuming.html
+- MySQL 8.4, Clustered and Secondary Indexes (OPEN-10): https://dev.mysql.com/doc/refman/8.4/en/innodb-index-types.html
+  Each secondary index record contains the primary key columns.
+- SQLite, FAQ 19, WAL and EXPLAIN QUERY PLAN (OPEN-11): https://www.sqlite.org/faq.html#q19,
+  https://www.sqlite.org/wal.html, https://www.sqlite.org/eqp.html
+- PostgreSQL, pg_trgm (RC-3): https://www.postgresql.org/docs/current/pgtrgm.html
+
+The claim that PostgreSQL rejects `text = integer` (GEN-8) and the Db2 sort
+terms in MF-6 (sort pool, workfile database) come from engine knowledge and
+were not checked against a page on that date.
+
 ## Eco-design rationale (consulted 2026-12-14)
 
 - [RGESN 2024, version 2](https://ecoresponsable.numerique.gouv.fr/publications/referentiel-general-ecoconception/):

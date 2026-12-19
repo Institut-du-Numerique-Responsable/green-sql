@@ -8,7 +8,7 @@ description: >
   pagination, row-by-row loops, commits or data retention, or applies
   eco-design / green IT / sobriété rules to the data layer. Covers Oracle
   (SQL, PL/SQL, administration), PostgreSQL, MySQL/MariaDB, SQLite, and
-  Db2 for z/OS with COBOL/CICS/IMS. Recommendations are conditional on the
+  Db2 for z/OS with COBOL/CICS. Recommendations are conditional on the
   engine and version; gains are classified measured, estimated or unmeasured.
   Also triggers on French requests: requête lente, optimiser une requête,
   plan d'exécution, index, écoconception, sobriété numérique.
@@ -44,20 +44,20 @@ octets, des millisecondes ou des MIPS en kWh/CO₂ sans modèle explicite.
 
 | Situation | Fichiers à lire |
 |---|---|
-| Requête lente ou revue de requêtes, tout moteur | `01-essentiel/regles-essentielles.md`, `02-requetes/regles-generiques.md`, `02-requetes/regles-sql.md` |
+| Requête lente ou revue de requêtes, tout moteur | `01-essentiel/regles-essentielles.md`, `02-requetes/regles-generiques.md`, `02-requetes/regles-sql.md`, `03-conception/regles-complexes.md` (RC-1 à RC-3 : jointures, filtres sargables), `03-conception/regles-index.md` |
 | … sur PostgreSQL, MySQL/MariaDB, SQLite | + `07-open/regles-open.md` |
 | … sur Oracle | + `05-sgbd-oracle/regles-optimisation-oracle.md` |
-| Code applicatif ou ORM qui interroge la base | `02-requetes/regles-generiques.md` (N+1, lots, pagination, pool, cache) |
+| Code applicatif ou ORM qui interroge la base | `02-requetes/regles-generiques.md` (N+1, lots, pagination, pool, cache, conversions de type) |
 | Agrégats, fonctions analytiques, hiérarchies | `02-requetes/regles-sql-avance.md`, `06-avance/pratiques-avancees.md` |
 | Schéma, DDL, index | `03-conception/regles-schema.md`, `03-conception/regles-index.md`, `03-conception/regles-complexes.md` |
 | PL/SQL | `04-plsql/regles-plsql.md`, `04-plsql/regles-plsql-avance.md` |
 | Administration Oracle (tablespaces, statistiques, NOLOGGING, partitionnement) | `05-sgbd-oracle/regles-sgbd.md`, `06-avance/pratiques-avancees.md` |
-| Db2 for z/OS, COBOL, CICS, IMS | `08-mainframe/*` uniquement (jamais 04–06) |
+| Db2 for z/OS, COBOL, CICS, IMS | `08-mainframe/*` et `02-requetes/regles-generiques.md` (jamais 04–06) |
 | SQL Server | règles génériques seulement ; signaler l'absence de règles dédiées |
 | Expliquer les enjeux, prioriser une dette technique | `references/pourquoi-ecoconcevoir-les-donnees.md` |
 | Audit complet | les fichiers ci-dessus, puis `01-essentiel/checklist-audit.md` pour vérifier la couverture |
 
-Les règles marquées `[Oracle]`, les dossiers 04–06 et les règles `OR-`, `SGBD-`,
+Les règles marquées `[Oracle]` ou `(Oracle)`, les dossiers 04–06 et les règles `OR-`, `SGBD-`,
 `PL-`, `PLSQL-` ne valent que pour Oracle. Ne transposer aucune recommandation
 d'un moteur à l'autre (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`, RUNSTATS…).
 
@@ -136,8 +136,8 @@ hypothèses retenues, protocole de mesure, et ce qui n'a pas été vérifié.
 Préfixes : GEN (générique), SQL, SA (SQL avancé), IDX, SCH, RC (conception),
 PLSQL, PL-A (PL/SQL), SGBD, OR, PA (Oracle), OPEN (open source), MF, DB2,
 COBOL (mainframe). Citer l'identifiant de la règle de référence dans chaque
-constat. Chaque règle n'existe qu'à un seul endroit : les numéros 1 à 25 de
-`01-essentiel/regles-essentielles.md` forment un index classé par impact qui
+constat. Chaque règle n'existe qu'à un seul endroit : `01-essentiel/regles-essentielles.md`
+est un index classé par impact qui
 renvoie à ces identifiants.
 
 ## Hors scope

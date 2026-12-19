@@ -56,7 +56,7 @@ These rules concern **Oracle** and specific versions/editions: do not transpose 
 
 ### Rule SGBD-8 — Archives: initial backup and verified restore strategy (Oracle)
 **Problem**: rarely accessed data weighs down active tables and backups.
-**Rule**: do not announce "read-only = excluded from backups". An archive requires an **initial backup** and a verified restore strategy. `ALTER TABLESPACE archive READ ONLY` neither moves nor purges data from an active table; later savings depend on the chosen strategy.
+**Rule**: an archive requires an **initial backup**, taken after the switch to read-only, and a verified restore strategy. Without them, keep the tablespace in regular backups. `ALTER TABLESPACE archive READ ONLY` neither moves nor purges data from an active table; later savings depend on the chosen strategy.
 **GAIN**: **unmeasured**; depends on the backup policy.
 **Source**: DBA I 8-26.
 

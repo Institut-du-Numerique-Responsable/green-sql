@@ -89,7 +89,7 @@ Une baisse du temps de réponse, des GETPAGE ou des MSU ne mesure pas des kWh
 
 | Famille | Dossier | Contenu |
 |---|---|---|
-| Tous moteurs | `01-essentiel/`, `02-requetes/` | top 25 par impact, N+1, pagination par clé, écritures par lots, rétention, pool de connexions, cache, sargabilité, EXISTS, CTE, UNION ALL |
+| Tous moteurs | `01-essentiel/`, `02-requetes/` | règles essentielles par impact, N+1, pagination par clé, écritures par lots, rétention, pool de connexions, cache, sargabilité, EXISTS, CTE, UNION ALL |
 | Conception | `03-conception/` | normalisation Merise, index, types, clés primaires, jointures |
 | Oracle | `04-plsql/`, `05-sgbd-oracle/`, `06-avance/` | PL/SQL (`BULK COLLECT`, `FORALL`), plans `DBMS_XPLAN`, statistiques, NOLOGGING, partitionnement |
 | Open source | `07-open/` | PostgreSQL (`EXPLAIN ANALYZE`, index partiels), MySQL/MariaDB (`ANALYZE TABLE`, `EXPLAIN ANALYZE`), SQLite |
@@ -157,7 +157,7 @@ classe l'impact plus juste.
 ```
 skills/green-sql/
 ├── SKILL.md            ← point d'entrée : routage, procédure, grille d'impact, format du rapport
-├── 01-essentiel/       ← index des 25 règles essentielles par impact + checklist d'audit
+├── 01-essentiel/       ← index des règles essentielles par impact + checklist d'audit
 ├── 02-requetes/        ← règles génériques (GEN), SQL de base (SQL) et avancé (SA)
 ├── 03-conception/      ← schéma (SCH), index (IDX), structure physique (RC)
 ├── 04-plsql/           ← PL/SQL (PLSQL, PL-A)

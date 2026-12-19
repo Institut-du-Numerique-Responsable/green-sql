@@ -1,6 +1,6 @@
-# Essential rules — Top 25 of SQL/DBMS eco-design
+# Essential rules of SQL/DBMS eco-design — index by impact
 
-Index of the 25 rules to examine first, ranked by impact (see the impact grid in `SKILL.md`, section 3). Each line points to the reference rule: open the listed file for the problem, the example, the gain's proof status and the source. Numbers 1 to 25 stay stable; the order follows impact, not numbering.
+Index of the rules to examine first, ranked by impact (see the impact grid in `SKILL.md`, section 3). Each line points to the reference rule: open the listed file for the problem, the example, the gain's proof status and the source. Numbers come from a former list of 25 and stay stable; the order follows impact, not numbering. Rules without a number were added since.
 
 **Scope**: rules tagged `[Oracle]` apply to Oracle only. The others are portable principles: check the target engine's syntax and behavior.
 
@@ -34,14 +34,14 @@ Repeated per-row work or useless reads on a hot path.
 | 14 | [Oracle] `TRUNCATE`: DDL operation, authorization required | PA-12 (`06-avance/pratiques-avancees.md`) |
 | 20 | [Oracle] Multitable INSERT for ETL | SQL-9 (`02-requetes/regles-sql.md`) |
 | 22 | [Oracle] Partitioning justified by measurements | SGBD-6 (`05-sgbd-oracle/regles-sgbd.md`) |
-| 23 | Avoid implicit type conversions | PA-10 (`06-avance/pratiques-avancees.md`) |
+| 23 | Avoid implicit type conversions | GEN-8 (`02-requetes/regles-generiques.md`) |
 | 24 | [Oracle] Up-to-date statistics, reasoned collection | SGBD-4 (`05-sgbd-oracle/regles-sgbd.md`) |
 
 ## TIER 3 — Low impact ✅ (settings to apply only once the problem is measured)
 
 | No. | Rule | Reference |
 |---|---|---|
-| 9 | [Oracle] ASSM on compatible tablespaces | SGBD-1 (`05-sgbd-oracle/regles-sgbd.md`) |
+| 9, 25 | [Oracle] Tablespaces in `EXTENT MANAGEMENT LOCAL` + ASSM when compatible | SGBD-1 (`05-sgbd-oracle/regles-sgbd.md`) |
 | 10 | [Oracle] PCTFREE adapted to real growth | RC-4 (`03-conception/regles-complexes.md`) |
 | 15 | Right-sized data types | SCH-3 (`03-conception/regles-schema.md`) |
 | 16 | [Oracle] Read-only tablespace for archives, with an initial backup | SGBD-8 (`05-sgbd-oracle/regles-sgbd.md`) |
@@ -49,7 +49,6 @@ Repeated per-row work or useless reads on a hot path.
 | 18 | [Oracle] Shared Server for many short connections | PA-7 (`06-avance/pratiques-avancees.md`) |
 | 19 | [Oracle] Global temporary tables for intermediate results | PA-8 (`06-avance/pratiques-avancees.md`) |
 | 21 | [Oracle] `NOLOGGING` + direct-path load, authorized scenario only | SGBD-7 (`05-sgbd-oracle/regles-sgbd.md`) |
-| 25 | [Oracle] Tablespaces in `EXTENT MANAGEMENT LOCAL` | SGBD-1 (`05-sgbd-oracle/regles-sgbd.md`) |
 
 ---
 

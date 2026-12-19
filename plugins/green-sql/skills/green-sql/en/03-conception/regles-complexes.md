@@ -28,7 +28,7 @@ FROM (SELECT * FROM order_line WHERE product_id = 42) ol JOIN orders o ON ...
 
 ### RC-3 — Make filters sargable, without relying on written order
 **Problem**: a function applied to the column (`TO_CHAR(created_at,'YYYY') = '2026'`) or a leading wildcard (`LIKE '%gmail%'`) prevents range access on a B-tree index: likely full scan. The written order of predicates and parentheses do not set evaluation order: they define the logical expression and can change the result.
-**Rule**: write conditions so an index can serve them (equality or range directly on the column). For date ranges, use a half-open interval. A leading wildcard does not become sargable with a function-based index: it needs a full-text or trigram index (Oracle Text, `pg_trgm`, MySQL FULLTEXT) or a need revised with the business; do not rewrite it as an equality without business approval. Do not rely on `AND` order to prevent a dangerous conversion. Study the plan.
+**Rule**: write conditions so an index can serve them (equality or range directly on the column). For date ranges, use a half-open interval. A leading wildcard does not become sargable with a function-based index: it needs a trigram index for an arbitrary substring (`pg_trgm` on PostgreSQL), a full-text index (Oracle Text, MySQL FULLTEXT) if the business searches whole words, or a need revised with the business; do not rewrite it as an equality without business approval. Do not rely on `AND` order to prevent a dangerous conversion. Study the plan.
 **Example**:
 ```sql
 -- ❌ WHERE TO_CHAR(created_at,'YYYY') = '2026'   -- full scan
@@ -45,23 +45,21 @@ FROM (SELECT * FROM order_line WHERE product_id = 42) ol JOIN orders o ON ...
 **GAIN**: **unmeasured**. An adapted PCTFREE reduces observed migrations; measure migrations and chaining before/after.
 **Source**: DBA I 9-13/9-14, 11-12; Oracle, physical attributes clause.
 
-## 3. Advanced PL/SQL
+## 3. Advanced PL/SQL (Oracle)
 
-### RC-6 — `%TYPE` / `%ROWTYPE` to stay aligned with the schema
+### RC-6 — `%TYPE` / `%ROWTYPE` to stay aligned with the schema (Oracle)
 **Problem**: hard-coded types = implicit conversion if the column type changes.
 **Rule**: `v_id emp.empno%TYPE; v_emp emp%ROWTYPE;`
 **GAIN**: avoids type errors and implicit conversions. **Unmeasured**.
 **Source**: PL/SQL Avancé ch.3.
 
-### RC-7 — Filter server-side (parameterized cursors, set-based queries)
+### RC-7 — Filter server-side (parameterized cursors, set-based queries) (Oracle)
 **Problem**: loading a whole table client-side = useless network transfer and memory.
 **Rule**: `CURSOR c(p_dept NUMBER) IS SELECT ... FROM emp WHERE deptno = p_dept;` or better, a set-based statement when it preserves the business rules. Distinguish client/server calls from internal PL/SQL calls: a package alone does not cut round-trips, and a server-side PL/SQL cursor does not automatically transfer data to the client.
 **GAIN**: only useful rows leave the server. **Estimated with assumptions**.
 **Source**: PL/SQL Avancé ch.6.6.
 
-## 4. Hierarchies and aggregates
-
-## 5. Structural anti-patterns
+## 4. Structural anti-patterns
 
 | ❌ | ✅ |
 |---|---|

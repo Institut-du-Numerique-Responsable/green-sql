@@ -28,7 +28,7 @@ FROM (SELECT * FROM order_line WHERE product_id = 42) ol JOIN orders o ON ...
 
 ### RC-3 — Rendre les filtres sargables, sans compter sur l'ordre d'écriture
 **Problème** : une fonction appliquée à la colonne (`TO_CHAR(created_at,'YYYY') = '2026'`) ou un joker en tête (`LIKE '%gmail%'`) empêche l'accès par plage à un index B-tree : full scan probable. L'ordre d'écriture des prédicats et les parenthèses ne fixent pas l'ordre d'évaluation : ils définissent l'expression logique et peuvent changer le résultat.
-**Règle** : écrire les conditions pour qu'un index puisse servir (égalité ou plage directement sur la colonne). Pour les plages de dates, utiliser un intervalle semi-ouvert. Un joker en tête ne devient pas sargable avec un index fonctionnel : il relève d'un index plein texte ou trigramme (Oracle Text, `pg_trgm`, FULLTEXT MySQL) ou d'un besoin revu avec le métier ; ne pas le réécrire en égalité sans accord métier. Ne pas utiliser l'ordre des `AND` pour empêcher une conversion dangereuse. Étudier le plan.
+**Règle** : écrire les conditions pour qu'un index puisse servir (égalité ou plage directement sur la colonne). Pour les plages de dates, utiliser un intervalle semi-ouvert. Un joker en tête ne devient pas sargable avec un index fonctionnel : il relève d'un index trigramme pour une sous-chaîne quelconque (`pg_trgm` sur PostgreSQL), d'un index plein texte (Oracle Text, FULLTEXT MySQL) si le métier cherche des mots entiers, ou d'un besoin revu avec le métier ; ne pas le réécrire en égalité sans accord métier. Ne pas utiliser l'ordre des `AND` pour empêcher une conversion dangereuse. Étudier le plan.
 **Exemple** :
 ```sql
 -- ❌ WHERE TO_CHAR(created_at,'YYYY') = '2026'   -- full scan
@@ -45,23 +45,21 @@ FROM (SELECT * FROM order_line WHERE product_id = 42) ol JOIN orders o ON ...
 **GAIN** : **non mesuré**. Un PCTFREE adapté réduit les migrations observées ; mesurer migrations et chaînages avant/après.
 **Source** : DBA I 9-13/9-14, 11-12 ; Oracle, physical attributes clause.
 
-## 3. PL/SQL avancé
+## 3. PL/SQL avancé (Oracle)
 
-### RC-6 — `%TYPE` / `%ROWTYPE` pour rester aligné sur le schéma
+### RC-6 — `%TYPE` / `%ROWTYPE` pour rester aligné sur le schéma (Oracle)
 **Problème** : types en dur = conversion implicite si le type colonne change.
 **Règle** : `v_id emp.empno%TYPE; v_emp emp%ROWTYPE;`
 **GAIN** : évite les erreurs de type et les conversions implicites. **Non mesuré**.
 **Source** : PL/SQL Avancé ch.3.
 
-### RC-7 — Filtrer côté serveur (curseurs paramétrés, requêtes ensemblistes)
+### RC-7 — Filtrer côté serveur (curseurs paramétrés, requêtes ensemblistes) (Oracle)
 **Problème** : charger toute une table côté client = transfert réseau et mémoire inutiles.
 **Règle** : `CURSOR c(p_dept NUMBER) IS SELECT ... FROM emp WHERE deptno = p_dept;` ou mieux, un traitement SQL ensembliste quand il préserve le métier. Distinguer appels client/serveur et appels PL/SQL internes : un package ne réduit pas à lui seul les round-trips, et un curseur PL/SQL serveur ne transfère pas automatiquement les données au client.
 **GAIN** : seules les lignes utiles quittent le serveur. **Estimé avec hypothèses**.
 **Source** : PL/SQL Avancé ch.6.6.
 
-## 4. Hiérarchies et agrégats
-
-## 5. Anti-patterns de structure
+## 4. Anti-patterns de structure
 
 | ❌ | ✅ |
 |---|---|

@@ -31,7 +31,7 @@ skills/green-sql/
 ├── README.md                 ← short package readme (French)
 ├── LICENSE                   ← official CeCILL v2.1 text (French), unmodified
 ├── NOTICE                    ← project/author mentions
-├── 01-essentiel/             ← index of the top 25 rules ranked by impact + audit checklist
+├── 01-essentiel/             ← index of the essential rules ranked by impact + audit checklist
 ├── 02-requetes/             ← SQL rules: generic (all engines), basic and advanced
 ├── 03-conception/            ← schema, index, physical structure rules
 ├── 04-plsql/                 ← PL/SQL rules
@@ -49,7 +49,7 @@ skills/green-sql/
 
 | Family | Folders | Examples |
 |---|---|---|
-| All engines | `01`, `02` | top 25 (rules tagged `[Oracle]` excepted), `regles-generiques.md` (GEN-1..7: N+1, keyset pagination, retention, pool, cache, batched writes, transaction boundary), portable SQL rules |
+| All engines | `01`, `02` | essential rules (those tagged `[Oracle]` excepted), `regles-generiques.md` (GEN-1..8: N+1, keyset pagination, retention, pool, cache, batched writes, transaction boundary, implicit type conversions), portable SQL rules |
 | Design | `03` | schema, indexes, physical structure; Oracle examples, principles mostly portable |
 | Oracle | `04`–`06` | PL/SQL, ASSM, tablespaces, `DBMS_STATS`, `CONNECT BY` |
 | Open source | `07-open/` | PostgreSQL, MySQL/MariaDB, SQLite |
@@ -68,10 +68,11 @@ skills/green-sql/
 4. the report format gives one block per finding, with the rule ID and the proof
    status, then a summary table.
 
-Each rule exists in one place only, so copies cannot drift. The 25 essential
+Each rule exists in one place only, so copies cannot drift. The essential
 rules in `01-essentiel/regles-essentielles.md` form an index ranked by impact:
-each line points to the reference rule (GEN-1, SQL-5, RC-3…). The numbers 1 to
-25 stay stable even when the order changes; findings cite the reference ID.
+each line points to the reference rule (GEN-1, SQL-5, RC-3…). The numbers come
+from a former list of 25 and stay stable when the order changes; findings cite
+the reference ID.
 
 SQL Server has no dedicated rules: the agent applies the generic rules and
 states the limit.

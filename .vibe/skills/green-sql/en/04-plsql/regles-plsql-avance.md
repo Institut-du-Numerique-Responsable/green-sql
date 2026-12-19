@@ -16,12 +16,6 @@ Format: **Problem → Rule → Example (❌→✅) → GAIN (with proof status) 
 **GAIN**: N SQL queries → potentially 1 (or a few batches). **Estimated with assumptions**.
 **Source**: PL/SQL Avancé ch.6.6.3.
 
-### PL-A4 — `SAVEPOINT` + `ROLLBACK TO` only if partial recovery is planned
-**Problem**: rolling back a whole transaction after a partial error may lose validated work.
-**Rule**: `SAVEPOINT sp; ... ROLLBACK TO sp;` only if partial recovery is planned by the contract; otherwise document the transaction boundary. Keep error information.
-**GAIN**: targeted recovery when planned. **Unmeasured**.
-**Source**: PL/SQL Avancé ch.3.5.
-
 ### PL-A5 — `PRAGMA AUTONOMOUS_TRANSACTION` reserved for an explicit need
 **Problem**: an autonomous transaction is not a default optimization.
 **Rule**: reserve it for the explicit need to persist an audit independently of the calling transaction; flag extra commits, data visibility and deadlock risk with the calling transaction.
@@ -39,12 +33,6 @@ Format: **Problem → Rule → Example (❌→✅) → GAIN (with proof status) 
 **Rule**: `EXECUTE IMMEDIATE '...' USING bind_var;` — binds apply to **values**; object names are not binds: validate and quote them per the dialect. `DBMS_SQL` remains useful when the structure is known only at runtime; code line count does not prove a parsing cost.
 **GAIN**: anti-injection + cursor reuse when binds are used. **Unmeasured**.
 **Source**: PL/SQL Avancé ch.7.3.
-
-### PL-A8 — Packages: overloading, forward declarations, persistent state
-**Problem**: standalone procedures called in a loop from the client multiply round-trips.
-**Rule**: group in a package. A package alone does not cut client/server round-trips; it is the batched call that matters.
-**GAIN**: persistent state, shared code loading. **Estimated with assumptions**.
-**Source**: PL/SQL Avancé ch.5-6.
 
 ### PL-A9 — Batch logging only if audit detail stays complete
 **Problem**: one log INSERT per exception in a loop = massive redo I/O.

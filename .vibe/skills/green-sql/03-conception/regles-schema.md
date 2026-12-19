@@ -18,7 +18,7 @@ Format : **Problème → Règle → Exemple → GAIN (avec statut de preuve) →
 **Source** : Merise ch.1.2.
 
 ### Règle SCH-3 — Types de données au plus juste (sans affirmation physique universelle)
-**Problème** : des types surdimensionnés précisent mal le domaine et peuvent affecter certains buffers et estimations. Affirmer qu'un type « économise N octets » sans tenir compte du moteur est faux.
+**Problème** : des types surdimensionnés précisent mal le domaine et peuvent affecter certains buffers et estimations. La taille déclarée ne dit pas la place occupée : celle-ci dépend du moteur.
 **Règle** : utiliser le type le plus petit suffisant pour le domaine métier (`DATE` plutôt qu'une chaîne pour une date, `VARCHAR2(50)`/`VARCHAR(50)` plutôt que `VARCHAR2(4000)`/`TEXT` quand 50 suffit, `NUMBER(3)` pour un petit entier). Mesurer l'effet réel : selon le moteur, le stockage est variable, compressé ou hors ligne. Oracle `VARCHAR2` et `NUMBER` stockent des valeurs de **longueur variable** : déclarer 4000 au lieu de 50 ne réserve pas 4000 octets par ligne. PostgreSQL déplace les grandes valeurs hors ligne (TOAST). `NOT NULL` exprime une contrainte métier (SCH-4) ; son effet physique dépend du moteur. Vérifier les données avant toute réduction de domaine.
 **GAIN** : **non mesuré** : aucune réduction de taille déclarée n'est une économie physique automatique.
 **Source** : DBA I ch.11 ; Oracle, Data Types ; PostgreSQL, TOAST ; MySQL, storage requirements.
@@ -37,6 +37,6 @@ Format : **Problème → Règle → Exemple → GAIN (avec statut de preuve) →
 
 ### Règle SCH-6 — Dénormaliser avec discernement (justifié par la charge, pas un seuil universel)
 **Problème** : des jointures fréquentes coûtent des I/O à chaque lecture.
-**Règle** : dénormaliser (colonne calculée stockée, vue matérialisée) en justifiant par la **charge**, les coûts de maintien, la fraîcheur et les contraintes de cohérence — retirer le seuil universel « lecture/écriture > 100:1 ». Documenter le choix.
+**Règle** : dénormaliser (colonne calculée stockée, vue matérialisée) en justifiant par la **charge**, les coûts de maintien, la fraîcheur et les contraintes de cohérence. Aucun ratio lecture/écriture ne suffit seul à la justifier. Documenter le choix.
 **GAIN** : suppression possible d'une jointure = 1 accès au lieu de 2 par ligne affichée. Compromis : coût en écriture accepté. **Non mesuré** par défaut.
 **Source** : b10736 (Data Warehousing), Merise ch.1.2.

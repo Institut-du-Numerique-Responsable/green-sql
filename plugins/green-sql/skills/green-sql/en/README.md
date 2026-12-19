@@ -34,7 +34,7 @@ outcome and in total: faster execution does not prove energy savings.
 ```
 green-sql/
 ├── SKILL.md            ← entry point (French): routing, procedure, impact grid, report format
-├── 01-essentiel/       ← index of the 25 essential rules by impact + audit checklist
+├── 01-essentiel/       ← index of the essential rules by impact + audit checklist
 ├── 02-requetes/        ← generic rules for all engines (GEN), basic and advanced SQL
 ├── 03-conception/      ← Merise schema, indexes, physical structure
 ├── 04-plsql/           ← basic and advanced PL/SQL

@@ -56,7 +56,7 @@ Ces règles concernent **Oracle** et des versions/éditions précises : ne pas l
 
 ### Règle SGBD-8 — Archives : sauvegarde initiale et stratégie de restauration vérifiées (Oracle)
 **Problème** : les données rarement accédées alourdissent les tables actives et les backups.
-**Règle** : ne pas annoncer « read-only = exclu des backups ». Une archive exige une **sauvegarde initiale** et une stratégie de restauration vérifiée. `ALTER TABLESPACE archive READ ONLY` ne déplace ni ne purge les données d'une table active ; les économies de sauvegardes dépendent de la stratégie retenue.
+**Règle** : une archive exige une **sauvegarde initiale**, faite après le passage en lecture seule, et une stratégie de restauration vérifiée. Sans elles, garder le tablespace dans les sauvegardes régulières. `ALTER TABLESPACE archive READ ONLY` ne déplace ni ne purge les données d'une table active ; les économies de sauvegardes dépendent de la stratégie retenue.
 **GAIN** : **non mesuré** ; dépend de la politique de sauvegarde.
 **Source** : DBA I 8-26.
 
