@@ -30,7 +30,7 @@ Format : **Problème → Règle → Exemple → GAIN (avec statut de preuve) →
 
 ### PA-7 — Shared Server : distinguer PGA/UGA/SGA (Oracle)
 **Problème** : N connexions en serveur dédié = N processus = N × PGA en mémoire.
-**Règle** : envisager Shared Server pour de nombreuses connexions courtes, en distinguant PGA, UGA et SGA. Ne pas annoncer de pourcentage universel (ex. « 90 % de mémoire économisé »). Comparer avec le pooling applicatif (GEN-4) et les contraintes de charge.
+**Règle** : envisager Shared Server pour de nombreuses connexions courtes, en distinguant PGA, UGA et SGA. Mesurer la mémoire par session avant de chiffrer un gain. Comparer avec le pooling applicatif (GEN-4) et les contraintes de charge.
 **GAIN** : mémoire processus remplacée par un pool partagé. **Estimé avec hypothèses** selon la charge.
 **Source** : DBA II ch.5.
 
@@ -39,17 +39,6 @@ Format : **Problème → Règle → Exemple → GAIN (avec statut de preuve) →
 **Règle** : `CREATE GLOBAL TEMPORARY TABLE ... ON COMMIT PRESERVE ROWS` (ou `DELETE ROWS`) pour réutiliser un résultat intermédiaire. Comptabiliser le coût de population, de temp/undo, la durée (session ou transaction) et le nettoyage avec le pooling. Réutiliser un résultat n'est pas gratuit.
 **GAIN** : potentiellement moins de re-scans de la source, coût de la GTT à déduire. **Non mesuré**.
 **Source** : DBA I 11-17.
-
-### PA-10 — Éviter les conversions implicites de type
-**Problème** : comparer une colonne à une valeur d'un autre type (`NUMBER` à une chaîne, chaîne à un nombre) peut empêcher l'usage de l'index. Le moteur ne convertit pas toujours la même opérande : Oracle convertit en général la chaîne vers NUMBER, donc une colonne texte comparée à un nombre perd son index.
-**Règle** : employer des binds du bon type, inspecter les prédicats du plan, traiter explicitement les conversions des colonnes texte vers NUMBER et les erreurs de données.
-**Exemple** :
-```sql
--- ❌ WHERE phone_txt = 0612345678     -- colonne texte convertie : index ignoré
--- ✅ WHERE phone_txt = '0612345678'
-```
-**GAIN** : index utilisable = I/O potentiellement réduit. **Non mesuré** par défaut.
-**Source** : Intro SQL I/II ; Oracle, Data Types.
 
 ### PA-12 — `TRUNCATE` : DDL avec effets transactionnels, autorisation requise (Oracle)
 **Problème** : `DELETE FROM t` supprime ligne par ligne (redo/undo par ligne). Mais `TRUNCATE` sur table ordinaire est une opération **DDL** : effets transactionnels différents, pas de rollback simple, pas les mêmes triggers et contraintes qu'un DELETE.

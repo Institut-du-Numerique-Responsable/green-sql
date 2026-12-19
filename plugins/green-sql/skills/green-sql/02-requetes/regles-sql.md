@@ -6,7 +6,7 @@ Format : **Problème → Règle → Exemple (❌→✅) → GAIN (avec statut de
 
 ### Règle SQL-1 — Tester l'existence avec `EXISTS`, selon la sémantique et le plan
 **Problème** : le choix entre `IN`, `EXISTS` et sous-requête corrélée dépend de la sémantique (NULL) et du plan choisi par l'optimiseur, pas d'une hiérarchie universelle. `NOT IN` et `NOT EXISTS` ne sont pas équivalents : si la sous-requête renvoie un NULL, `NOT IN` ne renvoie aucune ligne.
-**Règle** : pour un test d'existence pur, `EXISTS (SELECT 1 ...)` est un bon candidat, mais comparer les plans ; `IN` et `EXISTS` peuvent devenir le même semi-join. Qualifier les colonnes et comparer des expressions équivalentes des deux côtés du filtre. Avant de réécrire `NOT IN` en `NOT EXISTS`, prouver que la colonne de la sous-requête est `NOT NULL`.
+**Règle** : pour un test d'existence pur, `EXISTS (SELECT 1 ...)` est un bon candidat, mais comparer les plans ; `IN` et `EXISTS` peuvent devenir le même semi-join. Qualifier les colonnes et comparer des expressions équivalentes des deux côtés du filtre. Avant de réécrire `NOT IN` en `NOT EXISTS`, prouver que la colonne de la sous-requête et la colonne comparée sont `NOT NULL` : avec un NULL dans la colonne comparée, `NOT IN` écarte la ligne alors que `NOT EXISTS` la garde.
 **Exemple** :
 ```sql
 -- Deux écritures équivalentes (même clé des deux côtés) : comparer leurs plans.

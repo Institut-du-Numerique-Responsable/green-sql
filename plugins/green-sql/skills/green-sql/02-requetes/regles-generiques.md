@@ -28,15 +28,17 @@ La syntaxe des exemples suit le standard SQL ; vérifier le dialecte du moteur c
 -- ❌ SELECT id, created_at FROM orders ORDER BY created_at, id
 --    OFFSET 100000 ROWS FETCH FIRST 20 ROWS ONLY;
 -- ✅ SELECT id, created_at FROM orders
---    WHERE (created_at, id) > (:last_created_at, :last_id)   -- comparaison de lignes : PostgreSQL, MySQL, SQLite ≥ 3.15
+--    WHERE (created_at, id) > (:last_created_at, :last_id)   -- comparaison de lignes : PostgreSQL, SQLite ≥ 3.15
 --    ORDER BY created_at, id
 --    FETCH FIRST 20 ROWS ONLY;
--- Oracle, Db2, SQL Server : forme développée
+-- Oracle, Db2, SQL Server, MySQL : forme développée
+-- (MySQL accepte la comparaison de lignes, mais peut n'utiliser qu'une partie de l'index :
+--  comparer key_len dans EXPLAIN entre les deux formes)
 -- (Oracle sans FETCH FIRST : borner avec ROWNUM sur une sous-requête triée)
 --    WHERE created_at > :d OR (created_at = :d AND id > :i)
 ```
 **GAIN** : lignes lues par page indépendantes de la profondeur, si un index sert l'ordre. **Estimé avec hypothèses** ; mesurer lignes lues et temps sur une page profonde.
-**Source** : PostgreSQL, LIMIT and OFFSET — https://www.postgresql.org/docs/current/queries-limit.html ; voir DB2-05 pour Db2 for z/OS.
+**Source** : PostgreSQL, LIMIT and OFFSET — https://www.postgresql.org/docs/current/queries-limit.html ; MySQL, Row Constructor Expression Optimization — https://dev.mysql.com/doc/refman/8.4/en/row-constructor-optimization.html ; voir DB2-05 pour Db2 for z/OS.
 
 ### GEN-3 — Définir la rétention et purger les données sans usage
 **Problème** : des données conservées sans limite occupent stockage, sauvegardes, index et maintenance (statistiques, réorganisations), à chaque cycle.
@@ -83,3 +85,14 @@ La syntaxe des exemples suit le standard SQL ; vérifier le dialecte du moteur c
 ```
 **GAIN** : moins de commits peut réduire les attentes de synchronisation du journal ; cela ne divise pas le volume de journal des DML par le même facteur. **Non mesuré** ; dépend du contrat transactionnel et du moteur.
 **Source** : PL/SQL Avancé ch.3.5 ; Oracle, PL/SQL error handling ; PostgreSQL, VACUUM — https://www.postgresql.org/docs/current/sql-vacuum.html
+
+### GEN-8 — Éviter les conversions implicites de type
+**Problème** : comparer une colonne à une valeur d'un autre type peut empêcher l'usage de l'index. Le moteur choisit l'opérande qu'il convertit : Oracle et MySQL convertissent la colonne texte quand on la compare à un nombre, et l'index de cette colonne ne sert plus. PostgreSQL refuse la comparaison `texte = entier` au lieu de convertir.
+**Règle** : employer des paramètres liés du type de la colonne, y compris depuis un ORM ou un pilote. Inspecter les prédicats du plan pour repérer une conversion appliquée à la colonne. Traiter explicitement les conversions nécessaires et les erreurs de données.
+**Exemple** :
+```sql
+-- ❌ WHERE phone_txt = 0612345678     -- colonne texte convertie : index ignoré (Oracle, MySQL)
+-- ✅ WHERE phone_txt = '0612345678'
+```
+**GAIN** : index utilisable = I/O potentiellement réduit. **Non mesuré** par défaut.
+**Source** : Oracle, Data Types ; MySQL, Type Conversion in Expression Evaluation — https://dev.mysql.com/doc/refman/8.4/en/type-conversion.html

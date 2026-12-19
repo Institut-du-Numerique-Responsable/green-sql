@@ -6,7 +6,7 @@ Format: **Problem → Rule → Example (❌→✅) → GAIN (with proof status) 
 
 ### Rule SQL-1 — Test existence with `EXISTS`, based on semantics and plan
 **Problem**: the choice between `IN`, `EXISTS` and a correlated subquery depends on semantics (NULL) and on the plan the optimizer picks, not on a universal hierarchy. `NOT IN` and `NOT EXISTS` are not equivalent: if the subquery returns a NULL, `NOT IN` returns no rows.
-**Rule**: for a pure existence test, `EXISTS (SELECT 1 ...)` is a good candidate, but compare plans; `IN` and `EXISTS` can become the same semi-join. Qualify columns and compare equivalent expressions on both sides of the filter. Before rewriting `NOT IN` as `NOT EXISTS`, prove that the subquery column is `NOT NULL`.
+**Rule**: for a pure existence test, `EXISTS (SELECT 1 ...)` is a good candidate, but compare plans; `IN` and `EXISTS` can become the same semi-join. Qualify columns and compare equivalent expressions on both sides of the filter. Before rewriting `NOT IN` as `NOT EXISTS`, prove that the subquery column and the compared column are both `NOT NULL`: with a NULL in the compared column, `NOT IN` drops the row while `NOT EXISTS` keeps it.
 **Example**:
 ```sql
 -- Two equivalent forms (same key on both sides): compare their plans.

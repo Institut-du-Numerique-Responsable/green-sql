@@ -18,9 +18,9 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 
 ### OR-2 — Hints: conditional, never systematic (Oracle)
 **Problem**: the optimizer can be wrong (missing stats, skew) — but a hint does not fit every case.
-**Rule**: `/*+ APPEND */`, `/*+ PARALLEL(t,n) */`, `/*+ FIRST_ROWS(n) */`, `/*+ LEADING(...) */`, `/*+ USE_NL/USE_HASH */` are **conditional**. `FIRST_ROWS(n)` does not limit the result to n rows: write pagination and stable ordering explicitly. `PARALLEL` may reduce latency while increasing total resources. Prefer fresh statistics.
+**Rule**: `/*+ APPEND */`, `/*+ PARALLEL(t,n) */`, `/*+ FIRST_ROWS(n) */`, `/*+ LEADING(...) */`, `/*+ USE_NL/USE_HASH */` are **conditional**. `FIRST_ROWS(n)` asks the optimizer to return the first n rows fast (paginated screens), where `ALL_ROWS`, the default, optimizes total time; n is not a limit on the result: write pagination and stable ordering explicitly. `PARALLEL` may reduce latency while increasing total resources. Prefer fresh statistics.
 **GAIN**: depends on hint and context. **Unmeasured** by default.
-**Source**: b10736 ch.18/24.
+**Source**: b10736 ch.18/24, 24-88.
 
 ### OR-4 — Materialized views: check eligibility and costs (Oracle)
 **Problem**: recomputing a costly aggregate on every query.
@@ -34,12 +34,6 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 **GAIN**: potentially fewer hard parses. **Unmeasured** by default.
 **Source**: DBA I ch.5.
 
-### OR-8 — `FIRST_ROWS(n)` for interactive screens (Oracle)
-**Problem**: `ALL_ROWS` (default) optimizes total time, not first response.
-**Rule**: `SELECT /*+ FIRST_ROWS(20) */ ...` for paginated screens — **n** is an optimization target for the first rows, not a result limit; write pagination and stable ordering explicitly.
-**GAIN**: fast return of the first rows. **Unmeasured** by default.
-**Source**: b10736 24-88.
-
 ### OR-9 — Partitioned indexes: local vs global per access pattern (Oracle)
 **Problem**: a global index may be scanned entirely even if one table partition suffices.
 **Rule**: choose local/global per access, uniqueness and maintenance operations, with documented trade-offs. A global index does not mean a full scan.
@@ -47,8 +41,8 @@ Format: **Problem → Rule → Example → GAIN (with proof status) → Source**
 **Source**: b10736 ch.5.
 
 ### OR-10 — Dynamic sampling: choose per workload (Oracle)
-**Problem**: unanalyzed table, one-off query.
-**Rule**: do not claim sampling is "always greener" than full stats. Choose per workload, estimate quality and collection cost. No automatic `ALTER SESSION`.
+**Problem**: a table without statistics leaves the optimizer with no cardinality estimate.
+**Rule**: for a one-off query on a table without statistics, dynamic sampling (`OPTIMIZER_DYNAMIC_SAMPLING` parameter, `DYNAMIC_SAMPLING` hint) gives an estimate without a full collect. For a table queried regularly, gather statistics (SGBD-4): sampling is paid on every parse of the query. Compare estimate quality and collection cost. Propose the setting; no `ALTER SESSION` during an audit.
 **GAIN**: quick estimate without a full collect, when justified. **Unmeasured**.
 **Source**: b10736 24-88.
 

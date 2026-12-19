@@ -30,7 +30,7 @@ Format : **Problème → Règle → Exemple (❌→✅) → GAIN (avec statut de
 **GAIN** : potentiellement 1 parcours au lieu de N. **Non mesuré**.
 **Source** : SQL Avancé ch.3.3/3.4 ; Oracle, MERGE et UPDATE.
 
-### SA-8 — SQL qui génère du SQL via le dictionnaire de données
+### SA-8 — SQL qui génère du SQL via le dictionnaire de données (Oracle)
 **Problème** : maintenance manuelle = requêtes répétées, erreurs humaines.
 **Règle** : interroger les vues `USER_`/`ALL_`/`DBA_` pour générer les commandes (ex. collecte de statistiques sur les tables).
 **GAIN** : 1 batch automatisé au lieu de N commandes manuelles. **Estimé avec hypothèses**.

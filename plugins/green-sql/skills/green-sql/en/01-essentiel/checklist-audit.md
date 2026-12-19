@@ -63,8 +63,12 @@ mean excessive consumption: justify or fix, and classify each gain
 - [ ] `ANALYZE TABLE` after significant bulk loads (MySQL/MariaDB)
 - [ ] Commit boundary per business contract (no fixed count)
 - [ ] SQLite used only to illustrate a relational property, never to validate an Oracle plan or PL/SQL
+- [ ] Queries with the highest cumulative cost identified (`pg_stat_statements`, `events_statements_summary_by_digest`)
+- [ ] PostgreSQL: dead rows and autovacuum monitored, no long transaction blocks cleanup
+- [ ] MySQL/InnoDB: short primary key, weight carried by each secondary index checked
+- [ ] SQLite: series of writes grouped in one transaction
 
-## Mainframe (DB2 for z/OS, COBOL/CICS/IMS)
+## Mainframe (Db2 for z/OS, COBOL/CICS/IMS)
 - [ ] Targeted `RUNSTATS` (HISTOGRAM if skewed distribution), reasoned collection
 - [ ] Plan read via EXPLAIN / PLAN_TABLE; estimated plan distinguished from real measurements
 - [ ] Host variables (binds) with consistent types to share the plan

@@ -18,9 +18,9 @@ Format : **Problème → Règle → Exemple → GAIN (avec statut de preuve) →
 
 ### OR-2 — Hints : conditionnels, jamais systématiques (Oracle)
 **Problème** : l'optimiseur peut se tromper (stats manquantes, skew) — mais un hint ne convient pas à tous les cas.
-**Règle** : `/*+ APPEND */`, `/*+ PARALLEL(t,n) */`, `/*+ FIRST_ROWS(n) */`, `/*+ LEADING(...) */`, `/*+ USE_NL/USE_HASH */` sont **conditionnels**. `FIRST_ROWS(n)` n'oblige pas le résultat final à n lignes : écrire pagination et ordre stable explicitement. `PARALLEL` peut réduire la latence en augmentant les ressources totales. Préférer des statistiques à jour.
+**Règle** : `/*+ APPEND */`, `/*+ PARALLEL(t,n) */`, `/*+ FIRST_ROWS(n) */`, `/*+ LEADING(...) */`, `/*+ USE_NL/USE_HASH */` sont **conditionnels**. `FIRST_ROWS(n)` demande à l'optimiseur de rendre vite les n premières lignes (écrans paginés), là où `ALL_ROWS`, le défaut, optimise le temps total ; n n'est pas une limite du résultat : écrire pagination et ordre stable explicitement. `PARALLEL` peut réduire la latence en augmentant les ressources totales. Préférer des statistiques à jour.
 **GAIN** : dépend du hint et du contexte. **Non mesuré** par défaut.
-**Source** : b10736 ch.18/24.
+**Source** : b10736 ch.18/24, 24-88.
 
 ### OR-4 — Vues matérialisées : éligibilité et coûts à vérifier (Oracle)
 **Problème** : recalculer une agrégation coûteuse à chaque requête.
@@ -34,12 +34,6 @@ Format : **Problème → Règle → Exemple → GAIN (avec statut de preuve) →
 **GAIN** : potentiellement moins de hard parses. **Non mesuré** par défaut.
 **Source** : DBA I ch.5.
 
-### OR-8 — `FIRST_ROWS(n)` pour écrans interactifs (Oracle)
-**Problème** : `ALL_ROWS` (défaut) optimise le temps total, pas la première réponse.
-**Règle** : `SELECT /*+ FIRST_ROWS(20) */ ...` pour les écrans paginés — **n** est une cible d'optimisation pour les premières lignes, pas une limite du résultat ; écrire pagination et ordre stable explicitement.
-**GAIN** : retour rapide des premières lignes. **Non mesuré** par défaut.
-**Source** : b10736 24-88.
-
 ### OR-9 — Index partitionnés : local vs global selon les accès (Oracle)
 **Problème** : un index global peut être parcouru intégralement même si une seule partition de table suffit.
 **Règle** : choisir local/global selon accès, unicité et opérations de maintenance, avec compromis documentés. Un index global ne signifie pas un scan intégral.
@@ -47,8 +41,8 @@ Format : **Problème → Règle → Exemple → GAIN (avec statut de preuve) →
 **Source** : b10736 ch.5.
 
 ### OR-10 — Échantillonnage dynamique : choisir selon la charge (Oracle)
-**Problème** : table non analysée, requête ponctuelle.
-**Règle** : ne pas affirmer que le sampling est « toujours moins éco » que des stats complètes. Choisir selon charge, qualité des estimations et coût de collecte. Aucun `ALTER SESSION` automatique.
+**Problème** : une table sans statistiques laisse l'optimiseur sans estimation de cardinalité.
+**Règle** : pour une requête ponctuelle sur une table sans statistiques, l'échantillonnage dynamique (paramètre `OPTIMIZER_DYNAMIC_SAMPLING`, hint `DYNAMIC_SAMPLING`) fournit une estimation sans collecte complète. Pour une table interrogée régulièrement, collecter des statistiques (SGBD-4) : l'échantillonnage se paie à chaque analyse de la requête. Comparer la qualité des estimations et le coût de collecte. Proposer le réglage ; aucun `ALTER SESSION` pendant un audit.
 **GAIN** : estimation rapide sans collecte complète, quand justifié. **Non mesuré**.
 **Source** : b10736 24-88.
 

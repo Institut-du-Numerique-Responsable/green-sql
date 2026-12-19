@@ -28,15 +28,17 @@ Examples follow standard SQL; check the target engine's dialect.
 -- ❌ SELECT id, created_at FROM orders ORDER BY created_at, id
 --    OFFSET 100000 ROWS FETCH FIRST 20 ROWS ONLY;
 -- ✅ SELECT id, created_at FROM orders
---    WHERE (created_at, id) > (:last_created_at, :last_id)   -- row comparison: PostgreSQL, MySQL, SQLite ≥ 3.15
+--    WHERE (created_at, id) > (:last_created_at, :last_id)   -- row comparison: PostgreSQL, SQLite ≥ 3.15
 --    ORDER BY created_at, id
 --    FETCH FIRST 20 ROWS ONLY;
--- Oracle, Db2, SQL Server: expanded form
+-- Oracle, Db2, SQL Server, MySQL: expanded form
+-- (MySQL accepts the row comparison, but may use only part of the index:
+--  compare key_len in EXPLAIN between the two forms)
 -- (Oracle without FETCH FIRST: bound with ROWNUM over a sorted subquery)
 --    WHERE created_at > :d OR (created_at = :d AND id > :i)
 ```
 **GAIN**: rows read per page independent of depth, if an index serves the order. **Estimated with assumptions**; measure rows read and time on a deep page.
-**Source**: PostgreSQL, LIMIT and OFFSET — https://www.postgresql.org/docs/current/queries-limit.html; see DB2-05 for Db2 for z/OS.
+**Source**: PostgreSQL, LIMIT and OFFSET — https://www.postgresql.org/docs/current/queries-limit.html; MySQL, Row Constructor Expression Optimization — https://dev.mysql.com/doc/refman/8.4/en/row-constructor-optimization.html; see DB2-05 for Db2 for z/OS.
 
 ### GEN-3 — Define retention and purge unused data
 **Problem**: data kept without limit takes storage, backups, indexes and maintenance (statistics, reorganizations), on every cycle.
@@ -83,3 +85,14 @@ Examples follow standard SQL; check the target engine's dialect.
 ```
 **GAIN**: fewer commits can reduce log synchronization waits; it does not divide the DML log volume by the same factor. **Unmeasured**; depends on the transactional contract and the engine.
 **Source**: Advanced PL/SQL ch.3.5; Oracle, PL/SQL error handling; PostgreSQL, VACUUM — https://www.postgresql.org/docs/current/sql-vacuum.html
+
+### GEN-8 — Avoid implicit type conversions
+**Problem**: comparing a column with a value of another type can prevent index use. The engine picks the operand it converts: Oracle and MySQL convert the text column when it is compared with a number, and the index on that column no longer serves. PostgreSQL rejects the `text = integer` comparison instead of converting.
+**Rule**: use bind parameters of the column's type, including from an ORM or a driver. Inspect the plan's predicates to spot a conversion applied to the column. Handle the necessary conversions and data errors explicitly.
+**Example**:
+```sql
+-- ❌ WHERE phone_txt = 0612345678     -- text column converted: index ignored (Oracle, MySQL)
+-- ✅ WHERE phone_txt = '0612345678'
+```
+**GAIN**: usable index = potentially reduced I/O. **Unmeasured** by default.
+**Source**: Oracle, Data Types; MySQL, Type Conversion in Expression Evaluation — https://dev.mysql.com/doc/refman/8.4/en/type-conversion.html

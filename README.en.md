@@ -89,7 +89,7 @@ resources per useful outcome and in total.
 
 | Family | Folder | Content |
 |---|---|---|
-| All engines | `01-essentiel/`, `02-requetes/` | top 25 by impact, N+1, keyset pagination, batched writes, retention, connection pool, cache, sargability, EXISTS, CTE, UNION ALL |
+| All engines | `01-essentiel/`, `02-requetes/` | essential rules by impact, N+1, keyset pagination, batched writes, retention, connection pool, cache, sargability, EXISTS, CTE, UNION ALL |
 | Design | `03-conception/` | Merise normalization, indexes, types, primary keys, joins |
 | Oracle | `04-plsql/`, `05-sgbd-oracle/`, `06-avance/` | PL/SQL (`BULK COLLECT`, `FORALL`), `DBMS_XPLAN` plans, statistics, NOLOGGING, partitioning |
 | Open source | `07-open/` | PostgreSQL (`EXPLAIN ANALYZE`, partial indexes), MySQL/MariaDB (`ANALYZE TABLE`, `EXPLAIN ANALYZE`), SQLite |
@@ -156,7 +156,7 @@ impact more accurately.
 ```
 skills/green-sql/
 ├── SKILL.md            ← entry point: routing, procedure, impact grid, report format (French)
-├── 01-essentiel/       ← index of the 25 essential rules by impact + audit checklist
+├── 01-essentiel/       ← index of the essential rules by impact + audit checklist
 ├── 02-requetes/        ← generic rules (GEN), basic SQL (SQL) and advanced SQL (SA)
 ├── 03-conception/      ← schema (SCH), indexes (IDX), physical structure (RC)
 ├── 04-plsql/           ← PL/SQL (PLSQL, PL-A)

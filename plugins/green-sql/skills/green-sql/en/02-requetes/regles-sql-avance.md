@@ -30,7 +30,7 @@ Format: **Problem → Rule → Example (❌→✅) → GAIN (with proof status) 
 **GAIN**: potentially 1 pass instead of N. **Unmeasured**.
 **Source**: Advanced SQL ch.3.3/3.4; Oracle, MERGE and UPDATE.
 
-### SA-8 — SQL that generates SQL via the data dictionary
+### SA-8 — SQL that generates SQL via the data dictionary (Oracle)
 **Problem**: manual maintenance = repeated queries, human errors.
 **Rule**: query `USER_`/`ALL_`/`DBA_` views to generate commands (e.g. statistics collection on tables).
 **GAIN**: 1 automated batch instead of N manual commands. **Estimated with assumptions**.

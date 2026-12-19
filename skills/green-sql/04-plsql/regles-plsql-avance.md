@@ -16,12 +16,6 @@ Format : **Problème → Règle → Exemple (❌→✅) → GAIN (avec statut de
 **GAIN** : N requêtes SQL → potentiellement 1 (ou quelques lots). **Estimé avec hypothèses**.
 **Source** : PL/SQL Avancé ch.6.6.3.
 
-### PL-A4 — `SAVEPOINT` + `ROLLBACK TO` uniquement si reprise partielle prévue
-**Problème** : annuler toute une transaction après une erreur partielle peut faire perdre des traitements déjà validés.
-**Règle** : `SAVEPOINT sp; ... ROLLBACK TO sp;` uniquement si la reprise partielle est prévue par le contrat ; sinon documenter la frontière transactionnelle. Conserver les informations d'erreur.
-**GAIN** : reprise ciblée quand prévue. **Non mesuré**.
-**Source** : PL/SQL Avancé ch.3.5.
-
 ### PL-A5 — `PRAGMA AUTONOMOUS_TRANSACTION` réservé à un besoin explicite
 **Problème** : une transaction autonome n'est pas une optimisation par défaut.
 **Règle** : la réserver au besoin explicite de persister un audit indépendamment de la transaction appelante ; signaler les commits supplémentaires, la visibilité des données et le risque de blocage avec la transaction appelante.
@@ -39,12 +33,6 @@ Format : **Problème → Règle → Exemple (❌→✅) → GAIN (avec statut de
 **Règle** : `EXECUTE IMMEDIATE '...' USING bind_var;` — les binds portent sur les **valeurs** ; les noms d'objets ne sont pas des binds : les valider et les citer selon le dialecte. `DBMS_SQL` reste utile quand la structure n'est connue qu'à l'exécution ; le nombre de lignes de code ne prouve pas un coût de parsing.
 **GAIN** : anti-injection + réutilisation de curseur quand les binds sont utilisés. **Non mesuré**.
 **Source** : PL/SQL Avancé ch.7.3.
-
-### PL-A8 — Packages : surcharge, forward, état persistant
-**Problème** : des procédures autonomes appelées en boucle depuis le client multiplient les allers-retours.
-**Règle** : regrouper dans un package. Un package ne réduit pas à lui seul les round-trips client/serveur ; c'est l'appel en lot qui compte.
-**GAIN** : état persistant, chargement du code mutualisé. **Estimé avec hypothèses**.
-**Source** : PL/SQL Avancé ch.5-6.
 
 ### PL-A9 — Logger par lot uniquement si le détail d'audit reste complet
 **Problème** : 1 INSERT de log par exception dans une boucle = I/O redo massif.
