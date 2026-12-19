@@ -26,7 +26,7 @@ do not transpose them to Oracle, PostgreSQL or MySQL.
 
 ### MF-6 — Large-volume batch: external sort and memory (Db2 z/OS)
 **Problem**: sorting a large volume can spill to external work datasets on disk = massive I/O.
-**Rule**: prefer an already index-ordered scan over an explicit sort when the business allows. Otherwise, have the DBA check sort sizing (sort pool, workfile database) from the observed spills.
+**Rule**: prefer an already index-ordered scan over an explicit sort when the business allows. Otherwise, have the DBA check sort sizing from the observed spills.
 **GAIN**: potentially less external-sort I/O. **Unmeasured** by default.
 **Source**: IBM, Db2 for z/OS sorting — https://www.ibm.com/docs/en/db2-for-zos
 

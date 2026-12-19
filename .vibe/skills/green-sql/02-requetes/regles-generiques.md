@@ -77,7 +77,7 @@ La syntaxe des exemples suit le standard SQL ; vérifier le dialecte du moteur c
 
 ### GEN-7 — Frontière de transaction selon le contrat métier
 **Problème** : un COMMIT par ligne = une écriture synchrone du journal (redo, WAL, log) à chaque itération. Une transaction géante = journal et undo volumineux, verrous longs et reprise coûteuse ; un simple ROLLBACK ne la récupère pas sans coût.
-**Règle** : choisir la frontière de commit d'après le **contrat métier** (atomicité, reprise, idempotence, acceptation d'une validation partielle), pas d'après un nombre fixe. Ne jamais imposer « COMMIT tous les N enregistrements » comme règle universelle. Un COMMIT final unique peut être correct. En PostgreSQL, une transaction longue retarde aussi le nettoyage par VACUUM. Sur Db2 z/OS, voir MF-5 pour les curseurs `WITH HOLD`.
+**Règle** : choisir la frontière de commit d'après le **contrat métier** (atomicité, reprise, idempotence, acceptation d'une validation partielle), pas d'après un nombre fixe. Ne jamais imposer « COMMIT tous les N enregistrements » comme règle universelle. Un COMMIT final unique peut être correct. En PostgreSQL, une transaction longue retarde aussi le nettoyage par VACUUM. Sur Db2 z/OS, voir MF-5 pour les curseurs `WITH HOLD`. Sous Oracle, lire un curseur à travers des COMMIT sur la table qu'il parcourt expose à l'erreur ORA-01555.
 **Exemple** :
 ```sql
 -- ❌ FOR r IN (SELECT ...) LOOP UPDATE ...; COMMIT; END LOOP;  -- un commit par ligne
@@ -87,12 +87,12 @@ La syntaxe des exemples suit le standard SQL ; vérifier le dialecte du moteur c
 **Source** : PL/SQL Avancé ch.3.5 ; Oracle, PL/SQL error handling ; PostgreSQL, VACUUM — https://www.postgresql.org/docs/current/sql-vacuum.html
 
 ### GEN-8 — Éviter les conversions implicites de type
-**Problème** : comparer une colonne à une valeur d'un autre type peut empêcher l'usage de l'index. Le moteur choisit l'opérande qu'il convertit : Oracle et MySQL convertissent la colonne texte quand on la compare à un nombre, et l'index de cette colonne ne sert plus. PostgreSQL refuse la comparaison `texte = entier` au lieu de convertir.
-**Règle** : employer des paramètres liés du type de la colonne, y compris depuis un ORM ou un pilote. Inspecter les prédicats du plan pour repérer une conversion appliquée à la colonne. Traiter explicitement les conversions nécessaires et les erreurs de données.
+**Problème** : comparer une colonne à une valeur d'un autre type peut empêcher l'usage de l'index. Le moteur choisit l'opérande qu'il convertit : Oracle et MySQL convertissent la colonne texte quand on la compare à un nombre, et l'index de cette colonne ne sert plus. PostgreSQL, depuis la version 8.3, refuse la comparaison `texte = entier` au lieu de convertir.
+**Règle** : employer des paramètres liés du type de la colonne, y compris depuis un ORM ou un pilote. Inspecter les prédicats du plan pour repérer une conversion appliquée à la colonne. Traiter explicitement les conversions nécessaires et les erreurs de données. La correction peut changer le résultat : la comparaison numérique accepte aussi `'04471902'` ou `' 4471902'`, pas la comparaison de chaînes ; vérifier les données avant de corriger. Une valeur non numérique dans la colonne fait échouer la conversion (ORA-01722 sous Oracle).
 **Exemple** :
 ```sql
 -- ❌ WHERE phone_txt = 0612345678     -- colonne texte convertie : index ignoré (Oracle, MySQL)
 -- ✅ WHERE phone_txt = '0612345678'
 ```
 **GAIN** : index utilisable = I/O potentiellement réduit. **Non mesuré** par défaut.
-**Source** : Oracle, Data Types ; MySQL, Type Conversion in Expression Evaluation — https://dev.mysql.com/doc/refman/8.4/en/type-conversion.html
+**Source** : Oracle, Data Types ; MySQL, Type Conversion in Expression Evaluation — https://dev.mysql.com/doc/refman/8.4/en/type-conversion.html ; PostgreSQL, notes de version 8.3 — https://www.postgresql.org/docs/release/8.3.0/

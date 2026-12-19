@@ -77,22 +77,22 @@ Examples follow standard SQL; check the target engine's dialect.
 
 ### GEN-7 — Transaction boundary from the business contract
 **Problem**: one COMMIT per row = one synchronous log write (redo, WAL, log) at each iteration. A giant transaction = large log and undo, long locks and costly recovery; a plain ROLLBACK does not undo it for free.
-**Rule**: choose the commit boundary from the **business contract** (atomicity, restart, idempotence, acceptance of partial validation), not from a fixed number. Never impose "COMMIT every N records" as a universal rule. A single final COMMIT may be correct. In PostgreSQL, a long transaction also delays VACUUM cleanup. On Db2 z/OS, see MF-5 for `WITH HOLD` cursors.
+**Rule**: choose the commit boundary from the **business contract** (atomicity, restart, idempotence, acceptance of a partial commit), not from a fixed number. Never impose "COMMIT every N records" as a universal rule. A single final COMMIT may be correct. In PostgreSQL, a long transaction also delays VACUUM cleanup. On Db2 z/OS, see MF-5 for `WITH HOLD` cursors. On Oracle, fetching from a cursor across COMMITs on the table it reads exposes the job to ORA-01555.
 **Example**:
 ```sql
 -- ❌ FOR r IN (SELECT ...) LOOP UPDATE ...; COMMIT; END LOOP;  -- one commit per row
 -- ✅ UPDATE ... WHERE ...; COMMIT;  -- one business unit of work, then one commit
 ```
 **GAIN**: fewer commits can reduce log synchronization waits; it does not divide the DML log volume by the same factor. **Unmeasured**; depends on the transactional contract and the engine.
-**Source**: Advanced PL/SQL ch.3.5; Oracle, PL/SQL error handling; PostgreSQL, VACUUM — https://www.postgresql.org/docs/current/sql-vacuum.html
+**Source**: PL/SQL Avancé ch.3.5; Oracle, PL/SQL error handling; PostgreSQL, VACUUM — https://www.postgresql.org/docs/current/sql-vacuum.html
 
 ### GEN-8 — Avoid implicit type conversions
-**Problem**: comparing a column with a value of another type can prevent index use. The engine picks the operand it converts: Oracle and MySQL convert the text column when it is compared with a number, and the index on that column no longer serves. PostgreSQL rejects the `text = integer` comparison instead of converting.
-**Rule**: use bind parameters of the column's type, including from an ORM or a driver. Inspect the plan's predicates to spot a conversion applied to the column. Handle the necessary conversions and data errors explicitly.
+**Problem**: comparing a column with a value of another type can prevent index use. The engine picks the operand it converts: Oracle and MySQL convert the text column when it is compared with a number, and the index on that column no longer serves. PostgreSQL, since version 8.3, rejects the `text = integer` comparison instead of converting.
+**Rule**: use bind parameters of the column's type, including from an ORM or a driver. Inspect the plan's predicates to spot a conversion applied to the column. Handle the necessary conversions and data errors explicitly. The fix can change the result: the numeric comparison also matches `'04471902'` or `' 4471902'`, the string comparison does not; check the data before fixing. A non-numeric value in the column makes the conversion fail (ORA-01722 on Oracle).
 **Example**:
 ```sql
 -- ❌ WHERE phone_txt = 0612345678     -- text column converted: index ignored (Oracle, MySQL)
 -- ✅ WHERE phone_txt = '0612345678'
 ```
 **GAIN**: usable index = potentially reduced I/O. **Unmeasured** by default.
-**Source**: Oracle, Data Types; MySQL, Type Conversion in Expression Evaluation — https://dev.mysql.com/doc/refman/8.4/en/type-conversion.html
+**Source**: Oracle, Data Types; MySQL, Type Conversion in Expression Evaluation — https://dev.mysql.com/doc/refman/8.4/en/type-conversion.html; PostgreSQL, 8.3 release notes — https://www.postgresql.org/docs/release/8.3.0/

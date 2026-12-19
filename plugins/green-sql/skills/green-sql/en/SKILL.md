@@ -6,7 +6,7 @@
 > the French tree are identical. Answer in the user's language.
 >
 > **Author**: Guillaume Gallon (gridboy)
-> **License**: CeCILL v2.1. See `LICENSE` in the package folder (`../LICENSE`).
+> **License**: CeCILL v2.1 (free, author attribution required). See `LICENSE` in the package folder (`../LICENSE`).
 
 ## Mission
 
@@ -26,7 +26,7 @@ milliseconds or MIPS into kWh/CO₂ without an explicit model.
 | Slow query or query review, any engine | `01-essentiel/regles-essentielles.md`, `02-requetes/regles-generiques.md`, `02-requetes/regles-sql.md`, `03-conception/regles-complexes.md` (RC-1 to RC-3: joins, sargable filters), `03-conception/regles-index.md` |
 | … on PostgreSQL, MySQL/MariaDB, SQLite | + `07-open/regles-open.md` |
 | … on Oracle | + `05-sgbd-oracle/regles-optimisation-oracle.md` |
-| Application or ORM code querying the database | `02-requetes/regles-generiques.md` (N+1, batches, pagination, pool, cache) |
+| Application or ORM code querying the database | `02-requetes/regles-generiques.md` (N+1, batches, pagination, pool, cache, type conversions) |
 | Aggregates, analytic functions, hierarchies | `02-requetes/regles-sql-avance.md`, `06-avance/pratiques-avancees.md` |
 | Schema, DDL, indexes | `03-conception/regles-schema.md`, `03-conception/regles-index.md`, `03-conception/regles-complexes.md` |
 | PL/SQL | `04-plsql/regles-plsql.md`, `04-plsql/regles-plsql-avance.md` |
@@ -34,9 +34,9 @@ milliseconds or MIPS into kWh/CO₂ without an explicit model.
 | Db2 for z/OS, COBOL, CICS, IMS | `08-mainframe/*` and `02-requetes/regles-generiques.md` (never 04–06) |
 | SQL Server | generic rules only; state that no dedicated rules exist |
 | Explain the stakes, prioritize technical debt | `references/why-data-eco-design.md` |
-| Full audit | the files above, then `01-essentiel/checklist-audit.md` to check coverage |
+| Full audit (review requested on a whole scope) | the files of the situations concerned, then `01-essentiel/checklist-audit.md` to check coverage |
 
-Rules tagged `[Oracle]` or `(Oracle)`, folders 04–06 and rules `OR-`, `SGBD-`, `PL-`, `PLSQL-`
+Rules tagged `[Oracle]` or `(Oracle)`, folders 04–06 and rules `OR-`, `SGBD-`, `PA-`, `PL-`, `PLSQL-`
 apply to Oracle only. Never transpose a recommendation from one engine to
 another (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`, RUNSTATS…).
 
@@ -53,7 +53,7 @@ another (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`, RUNSTATS…).
 6. **Report** in the section 4 format.
 
 If the code shows no notable issue, say so. Do not invent findings to fill
-the checklist.
+the checklist. For a sound item, write one "No finding" line with the reason.
 
 ## 3. Prioritize by real impact
 
@@ -87,6 +87,9 @@ For each finding, sorted by impact:
 - **Trade-offs / risks**: no index added; check the join plan.
 ```
 
+A fix that needs DDL or a logging change stays a proposal, to run outside the
+audit. With no file name (pasted snippet), cite the function or the statement.
+
 End with: a summary table (finding, impact, rule, proof status), assumptions,
 measurement protocol, and what was not verified.
 
@@ -115,4 +118,11 @@ Prefixes: GEN (generic), SQL, SA (advanced SQL), IDX, SCH, RC (design),
 PLSQL, PL-A (PL/SQL), SGBD, OR, PA (Oracle), OPEN (open source), MF, DB2,
 COBOL (mainframe). Cite the reference rule ID in each finding. Each rule exists
 in one place only: `01-essentiel/regles-essentielles.md`
-is an index ranked by impact that points to these IDs.
+is an index ranked by impact that points to these IDs. A missing number in a series is a merged rule, not a
+missing file.
+
+## Out of scope
+
+- purely functional SQL with no resource stake
+- business modelling outside Merise (UML…)
+- infrastructure outside the DBMS (network, hosting, containers)

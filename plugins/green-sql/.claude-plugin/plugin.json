@@ -1,7 +1,7 @@
 {
   "name": "green-sql",
   "displayName": "Green SQL",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Audit and optimize SQL, PL/SQL, schemas and embedded SQL for a lower resource footprint (CPU, I/O, memory, storage). Ranks findings by real impact and keeps business results unchanged. Covers Oracle, PostgreSQL, MySQL/MariaDB, SQLite and Db2 for z/OS with COBOL/CICS. French and English.",
   "author": {
     "name": "Guillaume Gallon (gridboy)",

@@ -39,7 +39,7 @@ These rules concern **open-source** engines; do not transpose Oracle recommendat
 **Problem**: using SQLite to "validate" Oracle recommendations or PL/SQL is a methodological error.
 **Rule**: SQLite can illustrate a **relational property** (rows lost by an INNER JOIN, NULL and NOT IN, UNION multiplicity). It never validates an Oracle plan or PL/SQL. Always state this explicitly.
 **GAIN**: methodological rigor, not a quantified gain.
-**Source**: validation principle (docs/measurement.md).
+**Source**: validation principle.
 
 ### OPEN-8 — Find the queries with the highest cumulative cost (PostgreSQL, MySQL)
 **Problem**: without execution statistics, the audit targets the slowest single query, not the one that costs the most in total (frequency × cost).

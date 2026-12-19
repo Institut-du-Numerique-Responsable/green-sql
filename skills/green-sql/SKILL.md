@@ -28,6 +28,8 @@ metadata:
 
 🇬🇧 **English version**: `en/SKILL.md` and the `en/` tree (full translation).
 Répondre dans la langue de l'utilisateur ; les règles EN et FR sont identiques.
+Pour un utilisateur anglophone, charger les fichiers de règles sous `en/` (mêmes
+noms) ; inutile de relire `en/SKILL.md`.
 
 ## Mission
 
@@ -55,10 +57,10 @@ octets, des millisecondes ou des MIPS en kWh/CO₂ sans modèle explicite.
 | Db2 for z/OS, COBOL, CICS, IMS | `08-mainframe/*` et `02-requetes/regles-generiques.md` (jamais 04–06) |
 | SQL Server | règles génériques seulement ; signaler l'absence de règles dédiées |
 | Expliquer les enjeux, prioriser une dette technique | `references/pourquoi-ecoconcevoir-les-donnees.md` |
-| Audit complet | les fichiers ci-dessus, puis `01-essentiel/checklist-audit.md` pour vérifier la couverture |
+| Audit complet (revue demandée sur tout un périmètre) | les fichiers des situations concernées, puis `01-essentiel/checklist-audit.md` pour vérifier la couverture |
 
 Les règles marquées `[Oracle]` ou `(Oracle)`, les dossiers 04–06 et les règles `OR-`, `SGBD-`,
-`PL-`, `PLSQL-` ne valent que pour Oracle. Ne transposer aucune recommandation
+`PA-`, `PL-`, `PLSQL-` ne valent que pour Oracle. Ne transposer aucune recommandation
 d'un moteur à l'autre (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`, RUNSTATS…).
 
 ## 2. Procédure d'audit
@@ -74,7 +76,8 @@ d'un moteur à l'autre (PL/SQL, ASSM, `DBMS_STATS`, `CONNECT BY`, RUNSTATS…).
 6. **Rendre** le rapport au format de la section 4.
 
 Si le code ne présente aucun problème notable, le dire. Ne pas fabriquer de
-constat pour remplir la checklist.
+constat pour remplir la checklist. Pour un élément sain, écrire une ligne
+« Aucun constat » avec la raison.
 
 ## 3. Prioriser par impact réel
 
@@ -108,6 +111,10 @@ Pour chaque constat, trié par impact :
 - **Compromis / risques** : aucun index ajouté ; vérifier le plan de la jointure.
 ```
 
+Une correction qui exige un DDL ou un changement de journalisation reste une
+proposition, à exécuter hors audit. Sans nom de fichier (extrait collé), citer la
+fonction ou l'instruction.
+
 Terminer par : tableau récapitulatif (constat, impact, règle, statut de preuve),
 hypothèses retenues, protocole de mesure, et ce qui n'a pas été vérifié.
 
@@ -138,7 +145,8 @@ PLSQL, PL-A (PL/SQL), SGBD, OR, PA (Oracle), OPEN (open source), MF, DB2,
 COBOL (mainframe). Citer l'identifiant de la règle de référence dans chaque
 constat. Chaque règle n'existe qu'à un seul endroit : `01-essentiel/regles-essentielles.md`
 est un index classé par impact qui
-renvoie à ces identifiants.
+renvoie à ces identifiants. Un numéro manquant dans une série correspond à une
+règle fusionnée, pas à un fichier absent.
 
 ## Hors scope
 

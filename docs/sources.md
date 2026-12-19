@@ -109,9 +109,36 @@ OR-8 → OR-2. New rules OPEN-8 to OPEN-11. Sources consulted 2026-12-19:
   https://www.sqlite.org/wal.html, https://www.sqlite.org/eqp.html
 - PostgreSQL, pg_trgm (RC-3): https://www.postgresql.org/docs/current/pgtrgm.html
 
-The claim that PostgreSQL rejects `text = integer` (GEN-8) and the Db2 sort
-terms in MF-6 (sort pool, workfile database) come from engine knowledge and
-were not checked against a page on that date.
+- PostgreSQL 8.3 release notes (GEN-8): https://www.postgresql.org/docs/release/8.3.0/
+  Non-character data types are no longer automatically cast to text, so
+  `text = integer` raises an error instead of converting.
+
+MF-6 names no Db2 sort component: the IBM pages on sort sizing could not be
+read on that date, so the rule sends the question to the DBA.
+
+### Oracle 19c pages added to the rules (2026-12-19)
+
+Each Oracle rule that cited only course material now also cites a page of the
+Oracle Database 19c documentation, in its own **Source** line. The 61 URLs
+answered HTTP 200 on that date. A page documents the mechanism the rule relies
+on; it does not prove every sentence of the rule. Rules changed after reading
+the pages:
+
+- SGBD-1: a dictionary-managed tablespace can trigger recursive operations on
+  the data dictionary. The rule no longer says it generates undo at each
+  extent allocation.
+- SGBD-2: the risk of sorts in SYSTEM concerns old dictionary-managed
+  databases. A locally managed SYSTEM requires a default temporary tablespace.
+- IDX-5: Oracle recommends indexing foreign keys, except when the parent key
+  is never updated or deleted.
+- PA-6: `CPU_P1` is deprecated in 19c; `UTILIZATION_LIMIT` sets a strict cap.
+- PLSQL-1: no 19c page states that a cursor FOR loop fetches 100 rows at a
+  time. The rule now asks for a trace.
+- OR-10: 19c calls the feature "dynamic statistics".
+
+Not checked against a page: the direct-path option of a multitable insert
+(SQL-9), the 2^n grouping sets of CUBE (SA-2), the leading-wildcard LIKE
+(RC-3) and the UUID behaviour (SCH-5).
 
 ## Eco-design rationale (consulted 2026-12-14)
 

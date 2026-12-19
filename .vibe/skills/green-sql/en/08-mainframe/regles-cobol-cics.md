@@ -52,13 +52,13 @@ until an actual mainframe run has been documented.
 **Source**: IBM CICS TS, handling deadlocks in a CICS environment — https://www.ibm.com/docs/en/cics-ts/5.5.0?topic=db2-handling-deadlocks-in-cics-environment
 
 ### COBOL-08 — Include utilities in the total processing cost
-**Rule**: for large loads or reorganizations, compare the SQL approach with the site-suitable utilities (LOAD, REORG). Include the exploitation window, availability, logging, copy/restore, indexes and statistics. Do not automatically convert a batch INSERT into LOAD, nor run REORG periodically without proof. Execution only within an authorized perimeter.
+**Rule**: for large loads or reorganizations, compare the SQL approach with the site-suitable utilities (LOAD, REORG). Include the operations window, availability, logging, copy/restore, indexes and statistics. Do not automatically convert a batch INSERT into LOAD, nor run REORG periodically without proof. Execution only within an authorized perimeter.
 **GAIN**: controlled total cost. **Unmeasured** by default.
 **Test**: business result, recovery, total cost, availability.
 **Source**: IBM, loading data via INSERT vs LOAD — https://www.ibm.com/docs/en/db2-for-zos/13.0.0?topic=tables-loading-data-by-issuing-insert-statements
 
 ### COBOL-09 — Measure frugality with distinct mainframe metrics
-**Rule**: compare at identical load: number of SQL calls, Db2 CPU and available application CPU, **GETPAGE**, physical reads, wait time, sorts/workfiles, log volume, total elapsed. Use existing monitoring data; do not systematically activate costly traces.
+**Rule**: compare at identical load: number of SQL calls, Db2 CPU and application CPU, **GETPAGE**, physical reads, wait time, sorts/workfiles, log volume, total elapsed. Use existing monitoring data; do not systematically activate costly traces.
 **Mandatory distinctions**: GETPAGE is not a disk read; elapsed time is not CPU; shifting general CPU to zIIP is not automatically a total energy reduction. Do not convert MIPS/MSU, CPU or I/O into kWh/CO₂ without a validated model.
 **GAIN**: intermediate indicator only. **Unmeasured** by default; gains classified measured/estimated/unmeasured.
 **Test**: identical measurement scope and instrumentation, trace cost declared.
