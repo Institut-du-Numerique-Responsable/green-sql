@@ -26,6 +26,22 @@ diff, not the repository. It asks for five findings at most.
 Tighten the `paths` filter before anything else. A review that runs on every
 pull request, SQL or not, spends more than it saves.
 
+## Security
+
+A pull request is untrusted input: its diff can contain text written to
+mislead the agent. The workflow limits what a misled agent could do.
+
+- The agent may read files, search them, read the diff of this pull request
+  and write one file. It has no other shell command and cannot post, push or
+  call the network.
+- A separate step posts the file the agent wrote, with the job's own
+  `GITHUB_TOKEN`.
+- The job asks for `contents: read` and `pull-requests: write` only.
+- The prompt tells the agent to treat the diff as data.
+
+Keep these limits if you adapt the workflow. Do not widen `--allowedTools` to
+free-form `gh` or shell commands on a public repository.
+
 ## Limits
 
 - The agent reads code. It never connects to a database and measures nothing:
