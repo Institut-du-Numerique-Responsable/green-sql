@@ -39,6 +39,10 @@ mislead the agent. The workflow limits what a misled agent could do.
 - The job asks for `contents: read` and `pull-requests: write` only.
 - The prompt tells the agent to treat the diff as data.
 
+- Both actions are pinned to a full commit SHA, with the tag as a comment. A
+  moved tag cannot change the code that receives your secrets. Update the SHA
+  yourself, or let Dependabot do it.
+
 Keep these limits if you adapt the workflow. Do not widen `--allowedTools` to
 free-form `gh` or shell commands on a public repository.
 
