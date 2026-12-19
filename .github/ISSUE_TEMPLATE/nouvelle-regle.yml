@@ -1,6 +1,6 @@
 name: Nouvelle règle
 description: Proposer une règle d'écoconception SQL absente du skill.
-labels: ["enhancement"]
+labels: ["nouvelle règle"]
 body:
   - type: input
     id: engine

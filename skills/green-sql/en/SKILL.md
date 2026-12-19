@@ -76,16 +76,23 @@ problem (observed chaining, ITL contention…).
 For each finding, sorted by impact:
 
 ```markdown
-### [High] orders_api.py:42 — N+1 query on customer
-- **Problem**: one `customer` query per open order (~500 orders per call, ~20,000 calls/day).
-- **DBMS / preconditions**: PostgreSQL 16; `customer.id` primary key; `orders.customer_id` NOT NULL.
+### [High] stock_api.py:42 — N+1 query on warehouse
+- **Problem**: one `warehouse` query per pending shipment (~200 shipments per call, ~5,000 calls/day).
+- **DBMS / preconditions**: PostgreSQL 16; `warehouse.id` primary key; `shipment.warehouse_id` NOT NULL.
 - **Rule**: GEN-1 — Remove N+1 queries.
 - **Fix**:
-  SELECT o.id, c.name FROM orders o JOIN customer c ON c.id = o.customer_id WHERE o.status = 'open';
+  SELECT s.id, w.name FROM shipment s JOIN warehouse w ON w.id = s.warehouse_id WHERE s.status = 'pending';
 - **Semantic check**: join on a unique key with a NOT NULL FK: same rows. Otherwise LEFT JOIN.
-- **Gain**: ~10 M queries/day avoided — estimated with assumptions (declared volumes); measure with pg_stat_statements.
+- **Gain**: ~1 M queries/day avoided — estimated with assumptions (declared volumes); measure with pg_stat_statements.
 - **Trade-offs / risks**: no index added; check the join plan.
 ```
+
+This example shows the form. Its figures, tables and join do not apply to the
+audited code: start from the real schema and volumes.
+
+**Short request** (a single query, a precise question): give the fixed query
+first, then one line per finding with impact, rule, precondition and proof
+status. Keep the full format for a file or scope review.
 
 A fix that needs DDL or a logging change stays a proposal, to run outside the
 audit. With no file name (pasted snippet), cite the function or the statement.
