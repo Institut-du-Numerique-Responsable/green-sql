@@ -4,13 +4,21 @@ ref: architecture
 order: 12
 section: contributors
 nav: "Architecture"
-title: "Architecture de green-sql : skill, règles et copies"
-description: "Organisation du dépôt, table de routage, copies pour Mistral Vibe et Claude, scripts et contrôles : le fonctionnement interne de green-sql."
+title: "Comment green-sql est construit : skill, règles et copies"
+description: "Comment un skill en Markdown guide un agent IA vers les bonnes règles SQL, comment le dépôt est organisé et ce que ses contrôles ne vérifient pas."
 ---
 
-green-sql est un skill en Markdown : un fichier `SKILL.md` oriente l'agent vers les règles de votre moteur SQL. Le dépôt en génère des copies pour Mistral Vibe et le plugin Claude.
+green-sql ne contient presque pas de code. C'est un ensemble de fichiers Markdown que l'agent lit pendant l'audit, avec un point d'entrée, `SKILL.md`, qui l'oriente vers les règles de votre moteur. Le dépôt n'embarque ni moteur SQL, ni analyseur, ni connexion à une base : le raisonnement revient au modèle.
 
-## Le dépôt
+## Comment se déroule un audit
+
+L'agent commence par `SKILL.md`. Une table de routage lui indique quels fichiers ouvrir selon le moteur et la situation, ce qui lui évite de charger des règles Oracle pour une base PostgreSQL. Il relève ensuite le contexte : la version, la fréquence, les volumes et le résultat à préserver.
+
+À partir de là, il classe les problèmes par impact et rédige un bloc pour chacun, avec l'identifiant de la règle et le statut de preuve du gain.
+
+Comme c'est un modèle qui juge, deux audits du même code peuvent différer. Le [contrat d'audit](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/audit-contract.md), en anglais, fixe ce qui ne doit pas varier d'une fois à l'autre.
+
+## Ce que contient le dépôt
 
 | Dossier | Contenu |
 | ------- | ------- |
@@ -23,19 +31,7 @@ green-sql est un skill en Markdown : un fichier `SKILL.md` oriente l'agent vers 
 | `examples/github-action/` | Le workflow de revue |
 | `scripts/` | Copie, archive, contrôles, wiki |
 
-Le skill contient du Markdown. Il n'embarque ni moteur SQL, ni analyseur, ni connexion à une base.
-
-## Le parcours d'un audit
-
-1. L'agent lit `SKILL.md`, le seul point d'entrée.
-2. La table de routage lui indique les fichiers de votre moteur et de votre situation. Il laisse les autres.
-3. Il relève le contexte : version, fréquence, volumes, résultat à préserver.
-4. Il classe les problèmes par impact.
-5. Il écrit un bloc par constat, avec l'identifiant de la règle et le statut de preuve.
-
-C'est un modèle qui juge, pas un programme. Deux audits du même code peuvent différer. Le [contrat d'audit](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/audit-contract.md) (en anglais) fixe ce qui ne doit pas varier.
-
-## Les scripts
+Les règles s'écrivent dans `skills/green-sql/`. Les copies pour Vibe et pour le plugin Claude sont générées à partir de là, avec ces scripts :
 
 | Commande | Effet |
 | -------- | ----- |
@@ -46,15 +42,16 @@ C'est un modèle qui juge, pas un programme. Deux audits du même code peuvent d
 
 ## Ce que les contrôles ne prouvent pas
 
-`validate-structure.sh` n'exécute ni SQL, ni agent. Il ne dit pas si une règle est juste, ni si un agent l'applique bien. Pour cela, [`docs/validation.md`](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/validation.md) (en anglais) propose 19 scénarios à lancer à la main et une matrice à remplir.
+`validate-structure.sh` regarde les fichiers. Il ne lance ni SQL ni agent, et ne peut donc pas dire si une règle est juste ou si un agent l'applique bien. Pour s'en assurer, [`docs/validation.md`](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/validation.md), en anglais, décrit 19 scénarios à jouer à la main et une matrice où consigner les résultats.
+
+## Pourquoi ces choix
+
+Il n'y a qu'un `SKILL.md` actif. Celui du dossier `en/` n'a volontairement pas d'en-tête, sans quoi un agent trouverait deux skills du même nom.
+
+Les identifiants ne changent jamais, parce que des rapports les citent : `GEN-1` doit encore désigner la même règle dans deux ans. Pour la même raison de cohérence, une règle n'est écrite qu'à un endroit, et l'index des règles essentielles y renvoie sans la recopier.
+
+Enfin, aucune règle ne promet de gain. Elle dit ce qu'on en sait, et ce qu'il faudrait mesurer.
 
 ## Le site
 
-GitHub Pages construit le dossier `site/` avec Jekyll. Les deux pages d'accueil sont en HTML et passent telles quelles. Les pages de ce guide sont en Markdown et suivent `site/_layouts/guide.html`. Jekyll génère aussi le sitemap.
-
-## Des choix à connaître
-
-- **Un seul `SKILL.md` actif.** Celui de `en/` n'a pas d'en-tête, pour qu'un agent ne trouve pas deux skills du même nom.
-- **Des identifiants stables.** Un rapport cite `GEN-1`, et ce nom doit rester valable.
-- **Une règle, un endroit.** L'index des règles essentielles renvoie aux règles sans les recopier.
-- **Pas de gain promis.** Chaque gain porte son statut de preuve.
+GitHub Pages construit le dossier `site/` avec Jekyll. Les deux pages d'accueil sont en HTML et publiées telles quelles. Celles de ce guide sont en Markdown, mises en page par `site/_layouts/guide.html`, et Jekyll produit aussi le sitemap.

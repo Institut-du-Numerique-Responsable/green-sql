@@ -5,14 +5,14 @@ order: 5
 section: users
 nav: "SQL examples"
 title: "SQL before and after: N+1, pagination, dates, NOT IN"
-description: "Six lean SQL rewrites, with the engine and the condition that keeps the same result: PostgreSQL, Oracle, SQL Server, Db2."
+description: "Six queries rewritten to give the database less work, each with the condition that keeps the result identical on PostgreSQL, Oracle or SQL Server."
 ---
 
-Each example gives the engine and the condition that keeps the result. Compare plans on your own data before you adopt a rewrite.
+Here are six problems green-sql often comes across, each with a rewrite. A faster query is no use if it returns something else, so every example states the condition under which the result stays the same. Compare the plans on your own data as well: the gain depends on your volumes and indexes.
 
 ## One query per row
 
-All engines, rule GEN-1. The application reads the orders, then the customer of each one.
+This is the well-known N+1, covered by rule GEN-1 and possible on every engine. The application reads the open orders, then goes back for the customer of each one. ORMs make it easy to do without noticing.
 
 ```sql
 -- Before: 1 query, then 1 per order
@@ -26,11 +26,11 @@ JOIN customer c ON c.id = o.customer_id
 WHERE o.status = 'open';
 ```
 
-**Same result if** `customer.id` is unique and each order has an existing customer. If `customer_id` can be `NULL`, write `LEFT JOIN`: a plain join would lose those orders.
+**Same result if** `customer.id` is unique and every order has a customer that exists. If `customer_id` can be `NULL`, use `LEFT JOIN` instead, since a plain join would drop those orders.
 
 ## A deep page
 
-PostgreSQL, rule GEN-2. With `OFFSET`, the server also computes the rows it discards.
+With `OFFSET 100000`, PostgreSQL works out a hundred thousand rows only to throw them away, then does it again for the next page. Rule GEN-2 suggests picking up from the last row shown.
 
 ```sql
 -- Before
@@ -45,20 +45,20 @@ ORDER BY created_at, id
 LIMIT 20;
 ```
 
-**Same result if** `id` is unique, both columns are `NOT NULL` and nobody inserts or deletes a row between two pages. This form moves from one page to the next, with no direct access to page 5,000.
+**Same result if** `id` is unique, both columns are `NOT NULL` and nobody inserts or deletes a row between two pages. You do lose direct access to page 5,000, because this approach moves one page at a time. If your users need to jump there, keep `OFFSET`.
 
-Oracle and SQL Server do not accept this row comparison. Replace the condition with:
+Oracle and SQL Server don't accept this comparison of two columns at once. There, the condition becomes:
 
 ```sql
 WHERE created_at > :last_created_at
    OR (created_at = :last_created_at AND id > :last_id)
 ```
 
-The syntax that limits the number of rows also depends on the engine.
+The syntax for limiting the number of rows also varies between engines.
 
 ## A function on the filtered column
 
-Oracle, rule RC-3. `TO_CHAR` on the column prevents range access to an index on `created_at`.
+On Oracle, this query applies `TO_CHAR` to each `created_at` value, so an index on that column can no longer be used to go straight to the right range of dates. Rule RC-3 advises leaving the column alone and working out the bounds.
 
 ```sql
 -- Before
@@ -71,13 +71,13 @@ WHERE created_at >= DATE '2026-01-01'
   AND created_at <  DATE '2027-01-01';
 ```
 
-**Same result if** `created_at` is a `DATE` or a `TIMESTAMP`, without time zone. The excluded upper bound keeps the whole of December 31.
+**Same result if** `created_at` is a `DATE` or a `TIMESTAMP` without time zone. The upper bound is excluded, which keeps the whole of December 31.
 
-On Db2 for z/OS, rule DB2-03 gives the same range with `DATE('2026-01-01')`. The optimizer can sometimes rewrite `YEAR(column)`: look at the plan before you conclude.
+On Db2 for z/OS, rule DB2-03 arrives at the same range with `DATE('2026-01-01')`. The optimizer can sometimes rewrite `YEAR(column)` on its own, so check the plan before changing anything.
 
 ## A NOT IN with NULL values
 
-All engines, rule SQL-1. These two queries are not equivalent.
+These two queries look as if they say the same thing. Rule SQL-1, which applies to every engine, is a reminder that they may not.
 
 ```sql
 SELECT c.id FROM customer c
@@ -87,13 +87,13 @@ SELECT c.id FROM customer c
 WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);
 ```
 
-If a single order has a `NULL` `customer_id`, the first query returns no row. The second returns the customers without orders. The second often says what you meant, but the switch fixes a functional defect: have it approved.
+One order with a `NULL` `customer_id` is enough for the first query to return no rows at all. The second returns the customers without orders, which is usually what was wanted. Switching from one to the other then fixes a bug, and whoever relies on the result should approve the change in behaviour.
 
 **Same result if** `customer.id` and `orders.customer_id` are `NOT NULL`.
 
 ## A PL/SQL loop
 
-Oracle, rules GEN-7 and PLSQL-1.
+This Oracle example falls under rules GEN-7 and PLSQL-1. The loop passes each row through PL/SQL and commits after every one, although a single statement describes the same work.
 
 ```sql
 -- Before: one update and one COMMIT per row
@@ -112,11 +112,11 @@ WHERE status = 'open' AND created_at < DATE '2026-01-01';
 COMMIT;
 ```
 
-**Same final state if** `id` is unique and no other session changes these rows during the run. Atomicity changes: after an error, the loop keeps the rows already committed, while the single statement undoes them all. Check what the business expects, and the effect on your triggers.
+**Same final state if** `id` is unique and no other session changes these rows during the run. What happens on an error does change: the loop keeps the rows it has already committed, while the single statement undoes everything. Check what the business expects, and what this does to your triggers.
 
 ## A parameter of the wrong type
 
-SQL Server, rule MSSQL-3. The `code` column is `varchar(20)`.
+On SQL Server, the `code` column is `varchar(20)`, but drivers often send strings as `nvarchar`. The engine then converts the column and can no longer seek directly in its index (rule MSSQL-3).
 
 ```sql
 -- Before: SQL Server converts the column to nvarchar
@@ -128,9 +128,6 @@ DECLARE @p varchar(20) = 'A42';
 SELECT id FROM product WHERE code = @p;
 ```
 
-**Same result if** the value fits the length and the code page of the column. Look for `CONVERT_IMPLICIT` in the plan to spot this case.
+**Same result if** the value fits the length and code page of the column. To find out whether this affects you, look for `CONVERT_IMPLICIT` in the plan.
 
-## Go further
-
-- [Engines and rules](engines-and-rules.md): all the rule families
-- [Measure a gain](measure-a-gain.md): compare before and after
+[Engines and rules](engines-and-rules.md) presents the other families of rules, and [Measure a gain](measure-a-gain.md) explains how to compare before and after.

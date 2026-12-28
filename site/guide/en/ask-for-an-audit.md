@@ -4,27 +4,23 @@ ref: ask
 order: 3
 section: users
 nav: "Ask for an audit"
-title: "Ask an AI agent for an SQL audit"
-description: "What to tell the agent, and requests to copy to audit a query, a schema, PL/SQL, T-SQL or a COBOL Db2 batch."
+title: "How to ask an AI agent for an SQL audit"
+description: "Engine, frequency, volumes, constraints: what an AI agent needs to know before it audits your SQL, with seven requests to adapt, from ORM code to COBOL."
 ---
 
-A good SQL audit starts from five facts: the engine and its version, the frequency, the volumes, the constraints and the result to preserve. Give them to the agent with the query.
+To get a useful audit from green-sql, give the agent your query along with what the code cannot tell it: the engine and version, how often the query runs, how big the tables are, which constraints exist and what must not change in the result. Without that, it has to guess.
 
-## What to say
+## Why the context matters
 
-| Information | Why |
-| ----------- | --- |
-| Engine and version | Rules change from one engine to another |
-| Execution frequency | A query run a million times a day comes before a monthly job |
-| Volumes | A full read costs little on 200 rows, a lot on 200 million |
-| Constraints: unique key, `NOT NULL`, foreign key | They prove that a fix returns the same rows |
-| Result to keep: ordering, atomicity | The agent must not change them |
+The engine and version determine which rules apply. Good practice on Oracle may not even exist on PostgreSQL.
 
-If you lack one of these, say so. The agent then states its assumption.
+Frequency and volumes are what the agent uses to rank problems. A query that runs a million times a day deserves more attention than a monthly job, and reading a whole table is harmless when it holds 200 rows. With 200 million, it is a different matter.
 
-Remove passwords and personal data before you paste a query or a plan.
+Constraints make it possible to prove that a rewrite is safe. Sometimes a unique key, a `NOT NULL` or a foreign key is all it takes to guarantee that two queries return the same rows. Mention what you care about too, such as the order of the results, or the fact that the whole job must roll back if something fails.
 
-## Requests to copy
+If you don't know one of these, say so. The agent will write down the assumption it made, and you can correct it. And remember to strip passwords and personal data before you paste a query or a plan.
+
+## Requests you can adapt
 
 ### A slow query
 
@@ -54,8 +50,8 @@ Remove passwords and personal data before you paste a query or a plan.
 
 > Review this COBOL batch program on Db2 12 for z/OS: SQL calls, commits, restart.
 
-## What the agent does not do
+## What if the agent can reach the database?
 
-During an audit, it runs no `INSERT`, `UPDATE`, `DELETE`, DDL or `TRUNCATE`. It presents a new index as a proposal, which you create yourself after testing it.
+The skill tells it to change nothing during an audit: no `INSERT`, `UPDATE`, `DELETE`, DDL or `TRUNCATE`. If it thinks an index is missing, it suggests one, and you are the one who tests and creates it.
 
-These limits are instructions given to the agent. For a guarantee, open the database with a read-only account, or give the agent no access.
+These are instructions, though, and a model can stray from them. Real protection comes from the permissions on the account. Open the database read-only, or don't give the agent access at all; it can do its job from the code and the plans you provide.

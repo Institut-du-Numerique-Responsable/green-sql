@@ -4,50 +4,48 @@ ref: faq
 order: 9
 section: users
 nav: "Questions fréquentes"
-title: "Questions fréquentes sur green-sql"
-description: "Accès à la base, confidentialité, moteurs, agents testés, licence CeCILL : les réponses aux questions courantes sur green-sql."
+title: "green-sql : vos questions sur la base, les gains, la licence"
+description: "L'agent peut-il modifier ma base ? Mes requêtes sont-elles envoyées quelque part ? Le gain est-il garanti ? Les réponses aux questions sur green-sql."
 ---
 
-Cette page répond aux questions courantes sur green-sql : accès à votre base, confidentialité, agents essayés, gains annoncés, index proposés et usage en entreprise.
+Vous vous demandez ce que green-sql peut faire à votre base, où partent vos requêtes ou ce que vaut un gain annoncé ? Voici les réponses aux questions qui reviennent le plus souvent. Si la vôtre n'y est pas, la dernière section indique où la poser.
 
 ## L'agent va-t-il modifier ma base ?
 
-Le skill lui demande de lire et de proposer, sans exécuter d'écriture. Il ne contient aucune connexion à une base. Si votre agent a déjà un accès, donnez-lui un compte en lecture seule : une consigne ne remplace pas un droit.
+Non, le skill lui demande de lire et de proposer, sans rien écrire, et il ne contient lui-même aucune connexion à une base. Mais si votre agent a déjà un accès de son côté, cette consigne ne l'empêche pas techniquement d'agir. Donnez-lui un compte en lecture seule.
 
-## Mes requêtes partent-elles quelque part ?
+## Mes requêtes sont-elles envoyées quelque part ?
 
-green-sql ne collecte rien et n'appelle aucun réseau. Votre agent, lui, envoie ce que vous lui montrez au fournisseur du modèle. Lisez ses conditions et retirez les données personnelles. Voir la [page confidentialité](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/PRIVACY.md).
+green-sql ne collecte rien et ne fait aucun appel réseau, mais votre agent envoie ce que vous lui montrez au fournisseur de son modèle. Ce sont donc les conditions de ce fournisseur qui s'appliquent. Retirez les données personnelles avant de coller une requête ou un plan. La [page confidentialité](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/PRIVACY.md) le précise.
 
 ## Pourquoi l'agent n'utilise-t-il pas le skill ?
 
-Appelez-le par son nom : `/green-sql` dans Claude Code et Vibe, `$green-sql` dans Codex. Vérifiez aussi que le fichier `SKILL.md` se trouve dans le dossier `green-sql`, et non dans un sous-dossier `green-sql/green-sql`.
+Le plus souvent, il n'a pas fait le lien avec votre demande : appelez-le par son nom, `/green-sql` dans Claude Code et Vibe, `$green-sql` dans Codex. Si cela ne change rien, regardez où se trouve `SKILL.md`. Il doit être directement dans le dossier `green-sql` ; une copie mal placée le range parfois dans `green-sql/green-sql`.
 
-## Avec quels agents l'a-t-on essayé ?
+## Avec quels agents green-sql a-t-il été essayé ?
 
-Les mainteneurs ont fait deux essais complets, avec un agent Claude Code qui lisait les fichiers du skill. Mistral Vibe, Codex et l'application Claude n'ont pas encore d'essai consigné. La [matrice d'essais](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/validation.md) (en anglais) donne le détail. Votre retour compte.
+Pour l'instant, seulement avec Claude Code : les mainteneurs ont mené deux essais complets avec un agent qui lisait les fichiers du skill. Aucun essai n'est encore consigné pour Mistral Vibe, Codex et l'application Claude. La [matrice d'essais](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/validation.md), en anglais, donne le détail, et votre retour nous aiderait à la compléter.
 
 ## Le gain annoncé est-il garanti ?
 
-Non. Lisez son statut : mesuré, estimé ou non mesuré. La page [Mesurer un gain](mesurer-un-gain.md) montre comment vérifier.
+Non, sauf s'il porte la mention « mesuré », et encore, seulement dans les conditions de cette mesure. Un gain estimé dépend des hypothèses de l'agent. [Mesurer un gain](mesurer-un-gain.md) explique comment le vérifier chez vous.
 
 ## Que faire si la correction change mon résultat ?
 
-Une précondition est sans doute fausse, par exemple une colonne qui accepte `NULL`. Donnez votre schéma à l'agent et demandez une nouvelle vérification. Si la règle elle-même se trompe, [signalez-la](https://github.com/Institut-du-Numerique-Responsable/green-sql/issues/new/choose).
+N'appliquez pas la correction et cherchez la précondition fausse, souvent une colonne qui accepte `NULL` alors que l'agent la croyait obligatoire. Donnez-lui votre schéma et demandez-lui de reprendre sa vérification. Si c'est la règle qui se trompe, [signalez-la](https://github.com/Institut-du-Numerique-Responsable/green-sql/issues/new/choose).
 
 ## Faut-il créer les index proposés ?
 
-Testez d'abord. Un index accélère certaines lectures, prend de la place et ralentit les écritures. Avant d'en supprimer un, lisez la règle IDX-3 : un index sans lecture observée peut servir une fois par an.
+Pas avant de les avoir testés : un index accélère certaines lectures, mais il prend de la place et ralentit les écritures. La prudence vaut aussi dans l'autre sens. Un index qui semble inutilisé sert peut-être une fois par an, à la clôture des comptes ; lisez la règle IDX-3 avant d'en supprimer un.
 
 ## Que faire si mon moteur n'est pas dans la liste ?
 
-L'agent peut appliquer les règles générales. Vérifiez la syntaxe et le comportement dans la documentation de votre moteur. Vous pouvez aussi [proposer des règles](ecrire-une-regle.md).
+Vous pouvez tout de même demander un audit, avec les seules règles générales. Vérifiez alors la syntaxe et le comportement dans la documentation de votre moteur. Si vous le connaissez bien, [proposez des règles](ecrire-une-regle.md).
 
-## Puis-je l'utiliser en entreprise ?
+## Puis-je utiliser green-sql en entreprise ?
 
-Oui. La licence CeCILL v2.1 est une licence libre. Elle autorise l'usage commercial et demande de citer l'auteur. Si vous distribuez une version modifiée, lisez la [licence](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/LICENSE).
+Oui, la licence CeCILL v2.1 est une licence libre qui autorise l'usage commercial. Elle demande de citer l'auteur. Si vous comptez distribuer une version modifiée, lisez d'abord la [licence](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/LICENSE).
 
 ## Où poser une autre question ?
 
-- Question ou retour d'essai : [ouvrir une discussion](https://github.com/Institut-du-Numerique-Responsable/green-sql/discussions)
-- Règle fausse ou absente : [ouvrir une issue](https://github.com/Institut-du-Numerique-Responsable/green-sql/issues/new/choose)
-- Faille de sécurité : suivez la [politique de sécurité](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/SECURITY.md), sans issue publique
+Pour une question ou un retour d'essai, ouvrez une [discussion](https://github.com/Institut-du-Numerique-Responsable/green-sql/discussions). Si une règle est fausse ou s'il en manque une, ouvrez plutôt une [issue](https://github.com/Institut-du-Numerique-Responsable/green-sql/issues/new/choose). Une faille de sécurité ne doit pas être décrite en public : la [politique de sécurité](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/SECURITY.md) indique comment nous prévenir.

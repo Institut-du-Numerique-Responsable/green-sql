@@ -4,13 +4,21 @@ ref: architecture
 order: 12
 section: contributors
 nav: "Skill architecture"
-title: "green-sql architecture: skill, rules and copies"
-description: "Repository layout, routing table, copies for Mistral Vibe and Claude, scripts and checks: the internals of green-sql."
+title: "How green-sql is built: skill, rules and copies"
+description: "How a Markdown skill leads an AI agent to the right SQL rules, how the repository is organised, and what its automated checks cannot tell you."
 ---
 
-green-sql is a Markdown skill: a `SKILL.md` file directs the agent to the rules for your SQL engine. The repository generates copies of it for Mistral Vibe and the Claude plugin.
+green-sql contains hardly any code. It is a set of Markdown files that the agent reads during an audit, with one entry point, `SKILL.md`, that leads it to the rules for your engine. The repository ships no SQL engine, no parser and no database connection: the reasoning is left to the model.
 
-## The repository
+## How an audit unfolds
+
+The agent starts with `SKILL.md`. A routing table tells it which files to open for the engine and the situation, which spares it from loading Oracle rules for a PostgreSQL database. It then gathers the context: version, frequency, volumes and the result to preserve.
+
+From there it ranks the problems by impact and writes a block for each one, with the rule identifier and the proof status of the gain.
+
+Because a model does the judging, two audits of the same code can differ. The [audit contract](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/audit-contract.md) sets out what must not vary from one run to the next.
+
+## What the repository contains
 
 | Folder | Content |
 | ------ | ------- |
@@ -23,19 +31,7 @@ green-sql is a Markdown skill: a `SKILL.md` file directs the agent to the rules 
 | `examples/github-action/` | The review workflow |
 | `scripts/` | Copy, archive, checks, wiki |
 
-The skill holds Markdown. It embeds no SQL engine, no parser and no connection to a database.
-
-## The path of an audit
-
-1. The agent reads `SKILL.md`, the single entry point.
-2. The routing table points it to the files for your engine and your situation. It leaves the others.
-3. It collects the context: version, frequency, volumes, result to keep.
-4. It ranks the problems by impact.
-5. It writes one block per finding, with the rule identifier and the proof status.
-
-A model judges, not a program. Two audits of the same code can differ. The [audit contract](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/audit-contract.md) sets what must not vary.
-
-## The scripts
+Rules are written in `skills/green-sql/`. The copies for Vibe and for the Claude plugin are generated from there, with these scripts:
 
 | Command | Effect |
 | ------- | ------ |
@@ -46,15 +42,16 @@ A model judges, not a program. Two audits of the same code can differ. The [audi
 
 ## What the checks do not prove
 
-`validate-structure.sh` runs neither SQL nor an agent. It does not tell whether a rule is right, or whether an agent applies it well. For that, [`docs/validation.md`](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/validation.md) offers 19 scenarios to run by hand and a matrix to fill in.
+`validate-structure.sh` looks at files. It runs neither SQL nor an agent, so it can't say whether a rule is right or whether an agent applies it well. To find out, [`docs/validation.md`](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/validation.md) describes 19 scenarios to run by hand, with a matrix for recording the results.
+
+## Why it is built this way
+
+Only one `SKILL.md` is active. The one in `en/` deliberately has no header, otherwise an agent would find two skills with the same name.
+
+Identifiers never change, because reports cite them: `GEN-1` should still mean the same rule two years from now. For consistency too, a rule is written in one place only, and the index of essential rules points to it without copying it.
+
+Finally, no rule promises a gain. It says what is known about it, and what would need to be measured.
 
 ## The site
 
-GitHub Pages builds the `site/` folder with Jekyll. The two home pages are HTML and pass through unchanged. The pages of this guide are Markdown and use `site/_layouts/guide.html`. Jekyll also generates the sitemap.
-
-## Choices to know
-
-- **A single active `SKILL.md`.** The one in `en/` has no header, so that an agent does not find two skills with the same name.
-- **Stable identifiers.** A report cites `GEN-1`, and that name must stay valid.
-- **One rule, one place.** The index of essential rules points to the rules without copying them.
-- **No promised gain.** Each gain carries its proof status.
+GitHub Pages builds the `site/` folder with Jekyll. The two home pages are HTML and published as they are. The pages of this guide are Markdown, laid out by `site/_layouts/guide.html`, and Jekyll also produces the sitemap.

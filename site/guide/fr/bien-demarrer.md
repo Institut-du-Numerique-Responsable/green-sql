@@ -5,12 +5,12 @@ order: 2
 section: users
 nav: "Bien démarrer"
 title: "Installer green-sql dans Claude, Mistral Vibe ou Codex"
-description: "Installez le skill d'écoconception SQL green-sql dans votre agent IA et lancez un premier audit de requête, sans connexion à votre base."
+description: "Une commande suffit dans Claude Code, une copie de dossier dans Mistral Vibe et Codex. Installez green-sql et faites relire vos premières requêtes SQL."
 ---
 
-green-sql s'installe comme un skill dans Claude Code, l'application Claude, Mistral Vibe ou Codex. Demandez ensuite à votre agent d'auditer un fichier, en précisant le moteur SQL et sa version.
+Vous pouvez installer green-sql dans Claude Code, dans l'application Claude, dans Mistral Vibe ou dans Codex. Il n'y a rien à configurer du côté de la base : l'agent travaille sur le code que vous lui montrez. Comptez une commande pour Claude Code, une archive ou un dossier à copier pour les autres.
 
-## 1. Installer
+## Installer le skill
 
 ### Claude Code
 
@@ -20,19 +20,18 @@ green-sql s'installe comme un skill dans Claude Code, l'application Claude, Mist
 
 ### Application Claude
 
-1. Téléchargez [green-sql.zip](https://github.com/Institut-du-Numerique-Responsable/green-sql/releases/latest/download/green-sql.zip).
-2. Ouvrez Paramètres, Fonctionnalités, Skills et importez l'archive. L'exécution de code doit être activée.
+Téléchargez [green-sql.zip](https://github.com/Institut-du-Numerique-Responsable/green-sql/releases/latest/download/green-sql.zip), puis ouvrez Paramètres, Fonctionnalités, Skills et importez l'archive sans la décompresser. L'application n'accepte les skills que si l'exécution de code est activée.
 
 ### Mistral Vibe et Codex
 
-Clonez le dépôt :
+Ces deux agents lisent les skills dans un dossier de votre répertoire personnel. Commencez par récupérer le dépôt :
 
 ```bash
 git clone https://github.com/Institut-du-Numerique-Responsable/green-sql.git
 cd green-sql
 ```
 
-Copiez ensuite le skill dans le dossier de votre agent :
+Copiez ensuite le skill à l'endroit attendu par votre agent :
 
 ```bash
 # Mistral Vibe
@@ -42,22 +41,20 @@ mkdir -p ~/.vibe/skills && cp -r skills/green-sql ~/.vibe/skills/
 mkdir -p ~/.agents/skills && cp -r skills/green-sql ~/.agents/skills/
 ```
 
-Pour une mise à jour, supprimez d'abord l'ancien dossier `green-sql`. Vérifiez avant que vous n'y avez rien modifié.
+Le jour où vous mettrez à jour green-sql, supprimez l'ancien dossier avant de copier le nouveau, sinon les deux versions se mélangeront. Si vous aviez adapté des règles, mettez vos modifications de côté avant.
 
-## 2. Faire une première demande
+## Faire relire un premier fichier
 
-Ouvrez votre projet avec l'agent et décrivez votre besoin :
+Ouvrez votre projet avec l'agent et dites-lui ce que vous attendez, comme vous le feriez avec un collègue qui ne connaît pas l'application :
 
 > Audite les requêtes de `orders_api.py`. PostgreSQL 16, environ 20 000 appels par jour. N'exécute rien sur la base.
 
-Votre agent charge le skill quand la demande porte sur la performance ou la sobriété SQL. Pour l'appeler vous-même, tapez `/green-sql` dans Claude Code et Vibe, ou `$green-sql` dans Codex.
+Le moteur et sa version comptent, parce que les règles diffèrent de l'un à l'autre. Le nombre d'appels aide l'agent à distinguer une requête qui pèse vraiment d'un détail.
 
-## 3. Lire la réponse
+L'agent charge en principe le skill de lui-même dès que vous parlez de performance ou de sobriété SQL. S'il n'y pense pas, appelez-le par son nom : `/green-sql` dans Claude Code et Vibe, `$green-sql` dans Codex.
 
-L'agent trie les problèmes par impact et propose une correction pour chacun. La page [Lire un rapport](lire-un-rapport.md) explique les champs.
+## Que faire de la réponse ?
 
-## Ensuite
+Vous recevez une liste de problèmes, du plus lourd au plus léger, avec une correction pour chacun. Avant d'en appliquer une, prenez le temps de [lire le rapport](lire-un-rapport.md) : il indique les conditions dans lesquelles la nouvelle requête renvoie bien les mêmes lignes.
 
-- [Demander un audit](demander-un-audit.md) : les informations qui changent le résultat
-- [Exemples SQL](exemples-sql.md)
-- [Mesurer un gain](mesurer-un-gain.md)
+Si la réponse vous paraît trop générale, c'est souvent qu'il manquait du contexte. La page [Demander un audit](demander-un-audit.md) montre lequel. Vous pouvez aussi parcourir les [exemples SQL](exemples-sql.md), ou apprendre à [mesurer un gain](mesurer-un-gain.md).

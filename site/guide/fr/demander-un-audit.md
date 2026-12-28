@@ -4,27 +4,23 @@ ref: ask
 order: 3
 section: users
 nav: "Demander un audit"
-title: "Demander un audit SQL à un agent IA"
-description: "Les informations à donner et des demandes à copier pour auditer une requête, un schéma, du PL/SQL, du T-SQL ou un batch COBOL Db2."
+title: "Comment demander un audit SQL à un agent IA"
+description: "Moteur, fréquence, volumes, contraintes : ce qu'il faut dire à l'agent avant un audit SQL, avec sept demandes à adapter, de l'ORM au batch COBOL."
 ---
 
-Un bon audit SQL part de cinq informations : le moteur et sa version, la fréquence, les volumes, les contraintes et le résultat à préserver. Donnez-les à l'agent avec la requête.
+Pour obtenir un audit utile de green-sql, donnez à l'agent la requête et ce que le code ne dit pas : le moteur et sa version, le nombre d'exécutions, la taille des tables, les contraintes du schéma et ce qui ne doit pas changer dans le résultat. Sans ces informations, il doit supposer.
 
-## Ce qu'il faut dire
+## Pourquoi ces informations comptent
 
-| Information | Pourquoi |
-| ----------- | -------- |
-| Moteur et version | Les règles changent d'un moteur à l'autre |
-| Fréquence d'exécution | Une requête lancée un million de fois par jour passe devant un traitement mensuel |
-| Volumes | Une lecture complète coûte peu sur 200 lignes, beaucoup sur 200 millions |
-| Contraintes : clé unique, `NOT NULL`, clé étrangère | Elles prouvent qu'une correction rend les mêmes lignes |
-| Résultat à préserver : ordre, atomicité | L'agent ne doit pas les changer |
+Le moteur et sa version décident des règles à appliquer. Une bonne pratique sur Oracle peut ne pas exister sur PostgreSQL.
 
-S'il vous manque une information, dites-le. L'agent annonce alors son hypothèse.
+La fréquence et les volumes servent à classer les problèmes. Une requête lancée un million de fois par jour mérite plus d'attention qu'un traitement mensuel, et lire une table entière n'a rien de grave quand elle contient 200 lignes. Sur 200 millions, c'est une autre affaire.
 
-Retirez les mots de passe et les données personnelles avant de coller une requête ou un plan.
+Les contraintes, elles, permettent de prouver qu'une réécriture est sûre. Une clé unique, un `NOT NULL` ou une clé étrangère suffisent parfois à garantir que deux requêtes renvoient les mêmes lignes. Précisez aussi ce à quoi vous tenez, par exemple l'ordre des résultats ou le fait que le traitement s'annule en bloc en cas d'erreur.
 
-## Demandes à copier
+Si vous ignorez l'un de ces points, dites-le : l'agent écrira l'hypothèse qu'il a retenue et vous pourrez la corriger. Pensez enfin à retirer les mots de passe et les données personnelles avant de coller une requête ou un plan.
+
+## Des demandes à adapter
 
 ### Une requête lente
 
@@ -54,8 +50,8 @@ Retirez les mots de passe et les données personnelles avant de coller une requ�
 
 > Revois ce programme COBOL batch Db2 12 for z/OS : appels SQL, commits, reprise.
 
-## Ce que l'agent ne fait pas
+## Et si l'agent a accès à la base ?
 
-Pendant un audit, il n'exécute ni `INSERT`, ni `UPDATE`, ni `DELETE`, ni DDL, ni `TRUNCATE`. Il présente un nouvel index comme une proposition, que vous créez vous-même après l'avoir testé.
+Le skill lui demande de ne rien modifier pendant un audit : pas d'`INSERT`, d'`UPDATE`, de `DELETE`, de DDL ni de `TRUNCATE`. S'il pense qu'un index manque, il le propose, et c'est à vous de le tester puis de le créer.
 
-Ces limites sont des consignes données à l'agent. Pour une garantie, ouvrez la base avec un compte en lecture seule, ou ne lui donnez aucun accès.
+Gardez en tête qu'il s'agit de consignes, et qu'un modèle peut s'en écarter. La vraie protection vient des droits du compte : ouvrez la base en lecture seule, ou ne donnez pas d'accès du tout. L'agent peut très bien travailler à partir du code et des plans que vous lui fournissez.

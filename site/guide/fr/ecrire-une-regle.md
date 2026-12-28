@@ -4,32 +4,32 @@ ref: rule
 order: 11
 section: contributors
 nav: "Écrire une règle"
-title: "Écrire une règle SQL pour green-sql"
-description: "Les quatre conditions d'une règle, son format, la vérification du résultat et les commandes à lancer avant d'ouvrir une PR."
+title: "Écrire une règle d'optimisation SQL pour green-sql"
+description: "Une bonne règle SQL économise une ressource sans changer le résultat, et cite sa source. Le format, les cas à tester et les contrôles avant la PR."
 ---
 
-Une règle green-sql décrit un problème SQL, sa correction, ses conditions, le statut de preuve du gain et une source. Elle existe en français et en anglais, sous le même identifiant.
+Une règle green-sql explique un problème SQL, la façon de le corriger et les conditions à respecter pour garder le même résultat. L'agent l'appliquera à des bases que ni vous ni nous ne verrons, ce qui oblige à être précis. Chaque règle existe en français et en anglais, sous le même identifiant.
 
 ## 1. Vérifier que la règle a sa place
 
-Une règle remplit quatre conditions :
+Posez-vous quatre questions avant d'écrire.
 
-1. Elle réduit une ressource mesurable : CPU, lectures, écritures, mémoire, réseau ou stockage.
-2. Elle préserve le résultat, ou dit à quelle condition.
-3. Elle cite une source vérifiable, avec son URL.
-4. Elle classe son gain : mesuré, estimé avec hypothèses ou non mesuré.
+- Quelle ressource la règle économise-t-elle ? Il faut pouvoir la mesurer, qu'il s'agisse de CPU, de lectures, d'écritures, de mémoire, de réseau ou de stockage.
+- Le résultat reste-t-il le même ? Si cela dépend d'une condition, la règle doit la donner.
+- Quelle source le confirme ? Nous demandons une page que l'on peut consulter, avec son URL.
+- Que sait-on du gain ? Il est mesuré, estimé avec des hypothèses ou non mesuré, et la règle doit le dire.
 
-Cherchez d'abord une règle proche. Chaque règle n'existe qu'à un seul endroit.
+Cherchez aussi si une règle proche existe déjà. Mieux vaut la compléter que d'en écrire une seconde, car le projet s'interdit de dire la même chose à deux endroits.
 
 ## 2. Choisir le fichier
 
-Prenez le dossier de votre moteur dans `skills/green-sql/` ([tableau des moteurs](moteurs-et-regles.md)). Une règle va dans `02-requetes/` seulement si elle vaut pour tous les moteurs.
+Les règles sont rangées par moteur dans `skills/green-sql/`, comme le montre le [tableau des moteurs](moteurs-et-regles.md). Réservez `02-requetes/` à ce qui est vrai partout.
 
-Prenez un numéro libre après le dernier de la série. Un numéro manquant désigne une règle fusionnée : ne le réutilisez pas.
+Donnez à la règle le numéro qui suit le dernier de la série. Si vous voyez un trou dans la numérotation, laissez-le : ce numéro appartenait à une règle fusionnée, et d'anciens rapports peuvent encore le citer.
 
 ## 3. Écrire la règle
 
-Voici la règle OPEN-2, telle qu'elle existe :
+Le plus simple est de partir d'une règle existante. Voici OPEN-2, telle qu'elle figure dans le dépôt :
 
 ````markdown
 ### OPEN-2 — Index partiels et couvrants (PostgreSQL)
@@ -44,25 +44,27 @@ Voici la règle OPEN-2, telle qu'elle existe :
 **Source** : PostgreSQL, index partiels et INCLUDE — https://www.postgresql.org/docs/current/indexes-partial.html
 ````
 
-Écrivez la même règle dans `skills/green-sql/en/`, sous le même identifiant.
+Écrivez ensuite la version anglaise dans `skills/green-sql/en/`, avec le même identifiant.
 
 ## 4. Vérifier que la réécriture rend le même résultat
 
-Essayez les deux requêtes sur le moteur visé, avec ces cas :
+Exécutez les deux requêtes sur le moteur visé, en insistant sur les cas où elles risquent de diverger :
 
 - une colonne qui contient `NULL` ;
 - des doublons ;
 - une table vide ;
 - une date en limite de période, comme le 31 décembre à 23 h 59.
 
-SQLite suffit pour montrer un effet de `NULL` ou de doublon. Il ne valide ni un plan Oracle, ni du PL/SQL.
+SQLite est pratique pour montrer l'effet d'un `NULL` ou d'un doublon. Il ne vous dira rien d'un plan Oracle ni du comportement de PL/SQL.
 
 ## 5. Mettre à jour le reste
 
-- Ajoutez la source à `docs/sources.md`, avec son URL et la date de consultation.
-- Si la règle a un impact fort, ajoutez-la à `01-essentiel/regles-essentielles.md`.
-- Pour un nouveau fichier, complétez la table de routage de `SKILL.md`, dans les deux langues.
-- Corrigez les nombres de la page [Moteurs et règles](moteurs-et-regles.md), dans les deux langues.
+Une nouvelle règle touche plusieurs fichiers, et c'est là qu'on en oublie :
+
+- ajoutez la source à `docs/sources.md`, avec son URL et la date à laquelle vous l'avez consultée ;
+- si l'impact est fort, ajoutez la règle à `01-essentiel/regles-essentielles.md` ;
+- si vous avez créé un fichier, déclarez-le dans la table de routage de `SKILL.md`, dans les deux langues, sinon l'agent ne le lira pas ;
+- corrigez les nombres de la page [Moteurs et règles](moteurs-et-regles.md), en français et en anglais.
 
 ## 6. Recopier et contrôler
 
@@ -71,6 +73,6 @@ bash scripts/sync-mirrors.sh
 bash scripts/validate-structure.sh
 ```
 
-La première commande remplace `.vibe/` et `plugins/green-sql/skills/` par votre version. Ne modifiez pas ces copies à la main. La seconde vérifie que chaque identifiant existe en français et en anglais.
+Le premier script remplace le contenu de `.vibe/` et de `plugins/green-sql/skills/` par votre version. Ces dossiers sont des copies : une modification faite directement dedans serait perdue. Le second vérifie notamment que chaque identifiant existe dans les deux langues.
 
-Ouvrez ensuite votre [pull request](contribuer.md#ouvrir-la-pull-request).
+Il ne vous reste qu'à [ouvrir la pull request](contribuer.md#ouvrir-la-pull-request).

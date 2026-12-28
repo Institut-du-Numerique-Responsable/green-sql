@@ -4,15 +4,15 @@ ref: measure
 order: 7
 section: users
 nav: "Mesurer un gain"
-title: "Mesurer le gain d'une optimisation SQL"
-description: "Plans estimés et exécutés, requêtes les plus coûteuses et protocole avant/après sur PostgreSQL, MySQL, Oracle, SQL Server et Db2 for z/OS."
+title: "Mesurer le gain réel d'une optimisation SQL"
+description: "Trouvez les requêtes qui coûtent le plus, lisez leur plan et comparez avant et après sur PostgreSQL, MySQL, Oracle, SQL Server ou Db2 for z/OS."
 ---
 
-Un coût annoncé par l'optimiseur est une estimation. Pour connaître un gain, exécutez la requête et comptez le travail.
+Pour vérifier un gain annoncé par green-sql, il faut exécuter l'ancienne et la nouvelle requête sur une base de test et compter le travail fourni. Le coût affiché par l'optimiseur ne suffit pas : c'est une prévision, qui repose sur des statistiques parfois anciennes et se trompe d'autant plus que la requête est complexe.
 
 ## 1. Trouver les requêtes qui comptent
 
-Cherchez le coût cumulé, pas la requête la plus lente à l'unité. Ces commandes lisent des statistiques sans les modifier.
+La requête la plus lente n'est pas forcément la plus coûteuse. Une requête de deux millisecondes appelée un million de fois occupe la base plus d'une demi-heure, et c'est elle qu'il faut regarder en premier. Les commandes suivantes classent donc les requêtes selon leur coût cumulé. Elles lisent des statistiques déjà collectées et ne modifient rien.
 
 PostgreSQL 13 ou plus récent, avec l'extension `pg_stat_statements` :
 
@@ -41,9 +41,11 @@ ORDER BY buffer_gets DESC
 FETCH FIRST 20 ROWS ONLY;
 ```
 
-Sur SQL Server, lisez le Query Store. Sur Db2 for z/OS, partez des données d'accounting. Notez la période couverte : ces compteurs repartent parfois de zéro.
+Sur SQL Server, ces informations se trouvent dans le Query Store ; sur Db2 for z/OS, dans les données d'accounting. Notez toujours la période couverte, car ces compteurs repartent parfois de zéro.
 
 ## 2. Lire le plan
+
+Chaque moteur propose deux façons de voir un plan. L'une demande à l'optimiseur ce qu'il compte faire, l'autre exécute la requête et rapporte ce qui s'est passé.
 
 | Moteur | Estimer, sans exécuter | Mesurer, en exécutant |
 | ------ | ---------------------- | --------------------- |
@@ -54,17 +56,17 @@ Sur SQL Server, lisez le Query Store. Sur Db2 for z/OS, partez des données d'ac
 | SQL Server | Plan estimé | Plan réel, avec `SET STATISTICS IO ON` |
 | Db2 for z/OS | `EXPLAIN` et `PLAN_TABLE` | Accounting : CPU, GETPAGE, attentes |
 
-Les commandes de la troisième colonne **exécutent la requête**. Lancez-les sur une base de test. Pour un `INSERT`, `UPDATE` ou `DELETE`, ouvrez une transaction et annulez-la avec `ROLLBACK`.
+Attention à la troisième colonne : ces commandes **exécutent vraiment la requête**. Réservez-les à une base de test. Pour un `INSERT`, un `UPDATE` ou un `DELETE`, ouvrez une transaction et terminez par `ROLLBACK`.
 
 ## 3. Comparer avant et après
 
-1. Gardez les mêmes données et les mêmes paramètres.
-2. Vérifiez que les deux requêtes rendent les mêmes lignes, doublons compris.
-3. Répétez la mesure et notez la dispersion.
-4. Notez l'état du cache et la charge du serveur.
-5. Multipliez par la fréquence d'exécution pour obtenir l'effet total.
+1. Gardez les mêmes données et les mêmes paramètres pour les deux requêtes.
+2. Vérifiez qu'elles renvoient les mêmes lignes, doublons compris.
+3. Répétez la mesure plusieurs fois et notez l'écart entre les résultats.
+4. Notez aussi l'état du cache et la charge du serveur, qui peuvent expliquer une différence à eux seuls.
+5. Multipliez par le nombre d'exécutions pour connaître l'effet total.
 
-## 4. Choisir la mesure
+## 4. Choisir ce que vous mesurez
 
 | Vous cherchez à réduire | Regardez |
 | ----------------------- | -------- |
@@ -73,10 +75,10 @@ Les commandes de la troisième colonne **exécutent la requête**. Lancez-les su
 | Le trafic | Octets envoyés au client, nombre de requêtes |
 | Le stockage | Taille des tables, des index et des sauvegardes |
 
-Le temps de réponse seul trompe : une requête parallèle peut répondre plus vite et consommer plus de CPU.
+Méfiez-vous du temps de réponse pris isolément. Une requête parallélisée peut répondre plus vite tout en consommant davantage de CPU.
 
 ## Et le carbone ?
 
-green-sql ne convertit pas des millisecondes, des octets ou des MSU en kWh ou en CO₂. Il faudrait un modèle documenté et une instrumentation. Donnez les ressources par service rendu et leur total.
+green-sql ne convertit pas des millisecondes, des octets ou des MSU en kWh ou en CO₂. Il faudrait pour cela un modèle documenté et des instruments de mesure, que le skill n'a pas. Vous serez plus crédible en donnant les ressources consommées par service rendu, une commande enregistrée par exemple, et leur total sur une période.
 
-La [méthode complète](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/measurement.md) (en anglais) couvre aussi la dette technique et le mainframe.
+La [méthode complète](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/measurement.md), en anglais, traite aussi de la dette technique et du mainframe.

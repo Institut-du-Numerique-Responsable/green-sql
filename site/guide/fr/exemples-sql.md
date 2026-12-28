@@ -4,15 +4,15 @@ ref: examples
 order: 5
 section: users
 nav: "Exemples SQL"
-title: "Exemples SQL avant et après : N+1, pagination, dates, NOT IN"
-description: "Six réécritures SQL sobres, avec le moteur concerné et la condition qui garantit le même résultat : PostgreSQL, Oracle, SQL Server, Db2."
+title: "Exemples SQL : N+1, pagination, dates et NOT IN"
+description: "Six requêtes réécrites pour faire moins travailler la base, avec la condition à vérifier pour garder le même résultat sur PostgreSQL, Oracle ou SQL Server."
 ---
 
-Chaque exemple donne le moteur concerné et la condition qui préserve le résultat. Comparez les plans sur vos données avant d'adopter une réécriture.
+Voici six problèmes que green-sql rencontre souvent, avec une réécriture pour chacun. Une requête plus rapide ne sert à rien si elle renvoie autre chose : chaque exemple précise donc à quelle condition le résultat reste le même. Comparez aussi les plans sur vos propres données, car le gain dépend des volumes et des index.
 
 ## Une requête par ligne
 
-Tous moteurs, règle GEN-1. L'application lit les commandes, puis le client de chacune.
+C'est le fameux N+1, décrit par la règle GEN-1 et possible sur tous les moteurs. L'application lit les commandes ouvertes, puis retourne chercher le client de chacune. Les ORM le produisent facilement, sans que cela se voie dans le code.
 
 ```sql
 -- Avant : 1 requête, puis 1 par commande
@@ -26,11 +26,11 @@ JOIN customer c ON c.id = o.customer_id
 WHERE o.status = 'open';
 ```
 
-**Même résultat si** `customer.id` est unique et si chaque commande a un client existant. Si `customer_id` peut être `NULL`, écrivez `LEFT JOIN` : une jointure simple perdrait ces commandes.
+**Même résultat si** `customer.id` est unique et si chaque commande a un client qui existe. Quand `customer_id` peut être `NULL`, écrivez plutôt `LEFT JOIN`, car une jointure simple ferait disparaître ces commandes.
 
 ## Une page profonde
 
-PostgreSQL, règle GEN-2. Avec `OFFSET`, le serveur calcule aussi les lignes qu'il écarte.
+Avec `OFFSET 100000`, PostgreSQL calcule cent mille lignes pour les jeter, et recommence à la page suivante. La règle GEN-2 propose de repartir de la dernière ligne affichée.
 
 ```sql
 -- Avant
@@ -45,20 +45,20 @@ ORDER BY created_at, id
 LIMIT 20;
 ```
 
-**Même résultat si** `id` est unique, si les deux colonnes sont `NOT NULL` et si personne n'insère ni ne supprime de ligne entre deux pages. Cette écriture passe d'une page à la suivante, sans accès direct à la page 5 000.
+**Même résultat si** `id` est unique, si les deux colonnes sont `NOT NULL` et si personne n'insère ni ne supprime de ligne entre deux pages. Vous perdez en revanche l'accès direct à la page 5 000 : on avance d'une page à la fois. Si vos utilisateurs ont besoin d'y sauter, gardez `OFFSET`.
 
-Oracle et SQL Server n'acceptent pas cette comparaison de lignes. Remplacez la condition par :
+Oracle et SQL Server n'acceptent pas cette comparaison de deux colonnes à la fois. La condition s'y écrit ainsi :
 
 ```sql
 WHERE created_at > :last_created_at
    OR (created_at = :last_created_at AND id > :last_id)
 ```
 
-La syntaxe qui limite le nombre de lignes change aussi selon le moteur.
+La façon de limiter le nombre de lignes varie elle aussi d'un moteur à l'autre.
 
 ## Une fonction sur la colonne filtrée
 
-Oracle, règle RC-3. `TO_CHAR` sur la colonne empêche l'accès par plage à un index sur `created_at`.
+Ici, sur Oracle, `TO_CHAR` est appliqué à chaque valeur de `created_at`. Un index sur cette colonne ne peut plus servir à lire directement la bonne plage de dates. La règle RC-3 conseille de laisser la colonne intacte et de calculer les bornes.
 
 ```sql
 -- Avant
@@ -71,13 +71,13 @@ WHERE created_at >= DATE '2026-01-01'
   AND created_at <  DATE '2027-01-01';
 ```
 
-**Même résultat si** `created_at` est de type `DATE` ou `TIMESTAMP`, sans fuseau horaire. La borne haute exclue garde toute la journée du 31 décembre.
+**Même résultat si** `created_at` est de type `DATE` ou `TIMESTAMP`, sans fuseau horaire. La borne haute est exclue, ce qui conserve toute la journée du 31 décembre.
 
-Sur Db2 for z/OS, la règle DB2-03 donne la même plage avec `DATE('2026-01-01')`. L'optimiseur sait parfois réécrire `YEAR(colonne)` : regardez le plan avant de conclure.
+Sur Db2 for z/OS, la règle DB2-03 aboutit à la même plage avec `DATE('2026-01-01')`. L'optimiseur sait parfois réécrire `YEAR(colonne)` tout seul, alors regardez le plan avant de changer quoi que ce soit.
 
 ## Un NOT IN avec des NULL
 
-Tous moteurs, règle SQL-1. Ces deux requêtes ne sont pas équivalentes.
+Ces deux requêtes ont l'air de dire la même chose. La règle SQL-1, valable sur tous les moteurs, rappelle que ce n'est pas toujours le cas.
 
 ```sql
 SELECT c.id FROM customer c
@@ -87,13 +87,13 @@ SELECT c.id FROM customer c
 WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);
 ```
 
-Si une seule commande a un `customer_id` à `NULL`, la première ne renvoie aucune ligne. La seconde renvoie les clients sans commande. Souvent, la seconde dit ce que vous vouliez, mais la remplacer corrige un défaut fonctionnel : faites-le valider.
+Il suffit d'une commande dont le `customer_id` est `NULL` pour que la première ne renvoie plus aucune ligne. La seconde renvoie bien les clients sans commande, ce que l'on voulait en général. Passer de l'une à l'autre corrige alors un bug, et ce changement de comportement doit être validé par ceux qui utilisent le résultat.
 
 **Même résultat si** `customer.id` et `orders.customer_id` sont `NOT NULL`.
 
 ## Une boucle PL/SQL
 
-Oracle, règles GEN-7 et PLSQL-1.
+Cet exemple Oracle relève des règles GEN-7 et PLSQL-1. La boucle fait passer chaque ligne par PL/SQL et valide après chacune, alors qu'une seule instruction décrit le même travail.
 
 ```sql
 -- Avant : une mise à jour et un COMMIT par ligne
@@ -112,11 +112,11 @@ WHERE status = 'open' AND created_at < DATE '2026-01-01';
 COMMIT;
 ```
 
-**Même état final si** `id` est unique et si aucune autre session ne modifie ces lignes pendant le traitement. L'atomicité change : la boucle garde les lignes déjà validées après une erreur, l'instruction unique annule tout. Vérifiez ce que le métier attend, et l'effet sur vos triggers.
+**Même état final si** `id` est unique et si aucune autre session ne modifie ces lignes pendant le traitement. Le comportement en cas d'erreur, lui, change : la boucle conserve les lignes déjà validées, tandis que l'instruction unique annule tout. Vérifiez ce que le métier attend, ainsi que l'effet sur vos triggers.
 
 ## Un paramètre du mauvais type
 
-SQL Server, règle MSSQL-3. La colonne `code` est en `varchar(20)`.
+Sur SQL Server, la colonne `code` est en `varchar(20)`, mais le pilote envoie souvent ses chaînes en `nvarchar`. Le moteur convertit alors la colonne et ne peut plus utiliser son index pour un accès direct (règle MSSQL-3).
 
 ```sql
 -- Avant : SQL Server convertit la colonne en nvarchar
@@ -128,9 +128,6 @@ DECLARE @p varchar(20) = 'A42';
 SELECT id FROM product WHERE code = @p;
 ```
 
-**Même résultat si** la valeur tient dans la longueur et la page de codes de la colonne. Cherchez `CONVERT_IMPLICIT` dans le plan pour repérer ce cas.
+**Même résultat si** la valeur tient dans la longueur et la page de codes de la colonne. Pour savoir si vous êtes concerné, cherchez `CONVERT_IMPLICIT` dans le plan.
 
-## Aller plus loin
-
-- [Moteurs et règles](moteurs-et-regles.md) : toutes les familles de règles
-- [Mesurer un gain](mesurer-un-gain.md) : comparer avant et après
+Les autres familles de règles sont présentées dans [Moteurs et règles](moteurs-et-regles.md), et [Mesurer un gain](mesurer-un-gain.md) explique comment comparer l'avant et l'après.
