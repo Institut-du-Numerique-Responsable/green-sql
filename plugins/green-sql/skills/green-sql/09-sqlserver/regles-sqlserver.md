@@ -21,16 +21,16 @@ règles SQL portables s'appliquent aussi.
 **Source** : Microsoft, Monitor performance by using the Query Store — https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store
 
 ### MSSQL-3 — Conversions implicites : aligner le type du paramètre sur la colonne
-**Problème** : quand deux types diffèrent, SQL Server convertit celui de précédence la plus basse. `nvarchar` passe avant `varchar` : un paramètre `nvarchar` comparé à une colonne `varchar` fait convertir la colonne, et son index ne sert plus à un accès direct. Le cas est fréquent quand le pilote envoie ses chaînes en Unicode.
-**Règle** : déclarer le paramètre du type exact de la colonne. Chercher `CONVERT_IMPLICIT` dans les prédicats du plan. Voir GEN-8 pour les effets sur le résultat.
+**Problème** : quand deux types diffèrent, SQL Server convertit celui de précédence la plus basse. `nvarchar` passe avant `varchar` : un paramètre `nvarchar` comparé à une colonne `varchar` fait convertir la colonne. L'effet dépend de la collation de la colonne : avec une collation SQL (`SQL_...`), l'index ne sert plus à un accès direct ; avec une collation Windows, la recherche d'index reste possible, un peu moins efficace. Le cas est fréquent quand le pilote envoie ses chaînes en Unicode, comme le pilote JDBC par défaut.
+**Règle** : déclarer le paramètre du type exact de la colonne. Chercher `CONVERT_IMPLICIT` dans les prédicats du plan, puis regarder si l'opérateur est un parcours ou une recherche d'index. Voir GEN-8 pour les effets sur le résultat.
 **Exemple** :
 ```sql
 -- ❌ colonne code varchar(20) ; paramètre envoyé en nvarchar
 --    WHERE code = @p            -- CONVERT_IMPLICIT sur la colonne
 -- ✅ déclarer @p varchar(20) côté appelant
 ```
-**GAIN** : parcours d'index → recherche d'index possible. **Estimé avec hypothèses** ; comparer les lectures logiques avant/après.
-**Source** : Microsoft, Data type precedence — https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-type-precedence-transact-sql
+**GAIN** : parcours d'index → recherche d'index avec une collation SQL ; gain faible avec une collation Windows. **Estimé avec hypothèses** ; comparer les lectures logiques avant/après.
+**Source** : Microsoft, Data type precedence — https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-type-precedence-transact-sql ; JDBC, `sendStringParametersAsUnicode` — https://learn.microsoft.com/en-us/sql/connect/jdbc/setting-the-connection-properties ; effet de la collation, réponses sur Microsoft Q&A — https://learn.microsoft.com/en-us/answers/questions/640059/nvarchar-convert-to-varchar-cause-index-scan
 
 ### MSSQL-4 — Paramétrer le SQL dynamique avec `sp_executesql`
 **Problème** : un texte SQL construit avec ses valeurs change à chaque appel ; chaque variante se compile à part.

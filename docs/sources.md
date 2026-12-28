@@ -149,6 +149,12 @@ supports the rule.
 - Monitor performance by using the Query Store (MSSQL-2): https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store
 - Data type precedence (MSSQL-3): https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-type-precedence-transact-sql
   The operand with the lower precedence is converted; `nvarchar` ranks above `varchar`.
+- JDBC connection properties (MSSQL-3, consulted 2026-12-28): https://learn.microsoft.com/en-us/sql/connect/jdbc/setting-the-connection-properties
+  `sendStringParametersAsUnicode` is `true` by default: strings are sent as Unicode.
+- Microsoft Q&A, index scan after an nvarchar conversion (MSSQL-3, consulted 2026-12-28):
+  https://learn.microsoft.com/en-us/answers/questions/640059/nvarchar-convert-to-varchar-cause-index-scan
+  Scan with a SQL collation, seek still possible with a Windows collation. These are community
+  answers, not product documentation.
 - sp_executesql (MSSQL-4): https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-executesql-transact-sql
   With a constant text and changing parameter values, the optimizer is likely to reuse the plan.
 - Query processing architecture guide (MSSQL-4): https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide
@@ -167,8 +173,7 @@ supports the rule.
   Deferred compilation replaces the original one-row guess for table variables.
 - Optimize index maintenance (MSSQL-11): https://learn.microsoft.com/en-us/sql/relational-databases/indexes/reorganize-and-rebuild-indexes
 
-Not checked against a page: that drivers often send strings as Unicode
-(MSSQL-3). No rule was run on a SQL Server instance.
+No rule was run on a SQL Server instance.
 
 ## Eco-design rationale (consulted 2026-12-14)
 
