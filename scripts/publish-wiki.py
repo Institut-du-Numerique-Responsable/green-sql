@@ -43,6 +43,8 @@ def check(pages):
     errors = []
     refs = {lang: {p["ref"] for p in pages if p["lang"] == lang} for lang in LANGS}
     errors += [f"no translation for: {ref}" for ref in sorted(refs["fr"] ^ refs["en"])]
+    # `nav` becomes a file name: refuse path separators and the reserved `_` prefix.
+    errors += [f"invalid wiki name: {p['wiki']}" for p in pages if not re.fullmatch(r"[^\W_][\w'’-]*", p["wiki"])]
     if len({p["wiki"].lower() for p in pages}) != len(pages):
         errors.append("two pages share the same wiki name")
     by_file = {(p["lang"], p["path"].name): p for p in pages}
