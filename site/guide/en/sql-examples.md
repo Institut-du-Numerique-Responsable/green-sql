@@ -116,7 +116,7 @@ COMMIT;
 
 ## A parameter of the wrong type
 
-On SQL Server, the `code` column is `varchar(20)`, but drivers often send strings as `nvarchar`. The engine then converts the column and can no longer seek directly in its index (rule MSSQL-3).
+On SQL Server, the `code` column is `varchar(20)`, but drivers often send strings as `nvarchar`. The engine then converts the column, and what happens next depends on its collation. With a SQL collation, whose name starts with `SQL_`, it can no longer seek in the index and scans all of it. With a Windows collation it can still seek, a little less efficiently (rule MSSQL-3).
 
 ```sql
 -- Before: SQL Server converts the column to nvarchar
@@ -128,6 +128,6 @@ DECLARE @p varchar(20) = 'A42';
 SELECT id FROM product WHERE code = @p;
 ```
 
-**Same result if** the value fits the length and code page of the column. To find out whether this affects you, look for `CONVERT_IMPLICIT` in the plan.
+**Same result if** the value fits the length and code page of the column. To find out whether this affects you, look for `CONVERT_IMPLICIT` in the plan and check whether it shows an index scan.
 
 [Engines and rules](engines-and-rules.md) presents the other families of rules, and [Measure a gain](measure-a-gain.md) explains how to compare before and after.

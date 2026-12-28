@@ -116,7 +116,7 @@ COMMIT;
 
 ## Un paramètre du mauvais type
 
-Sur SQL Server, la colonne `code` est en `varchar(20)`, mais le pilote envoie souvent ses chaînes en `nvarchar`. Le moteur convertit alors la colonne et ne peut plus utiliser son index pour un accès direct (règle MSSQL-3).
+Sur SQL Server, la colonne `code` est en `varchar(20)`, mais le pilote envoie souvent ses chaînes en `nvarchar`. Le moteur convertit alors la colonne, et la suite dépend de sa collation. Avec une collation SQL, dont le nom commence par `SQL_`, il ne peut plus chercher directement dans l'index et le parcourt en entier. Avec une collation Windows, la recherche reste possible, un peu moins efficace (règle MSSQL-3).
 
 ```sql
 -- Avant : SQL Server convertit la colonne en nvarchar
@@ -128,6 +128,6 @@ DECLARE @p varchar(20) = 'A42';
 SELECT id FROM product WHERE code = @p;
 ```
 
-**Même résultat si** la valeur tient dans la longueur et la page de codes de la colonne. Pour savoir si vous êtes concerné, cherchez `CONVERT_IMPLICIT` dans le plan.
+**Même résultat si** la valeur tient dans la longueur et la page de codes de la colonne. Pour savoir si vous êtes concerné, cherchez `CONVERT_IMPLICIT` dans le plan et regardez s'il s'agit d'un parcours d'index.
 
 Les autres familles de règles sont présentées dans [Moteurs et règles](moteurs-et-regles.md), et [Mesurer un gain](mesurer-un-gain.md) explique comment comparer l'avant et l'après.

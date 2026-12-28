@@ -20,16 +20,16 @@ PostgreSQL or Db2 advice here. Generic rules (GEN) and portable SQL rules apply 
 **Source**: Microsoft, Monitor performance by using the Query Store — https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store
 
 ### MSSQL-3 — Implicit conversions: match the parameter type to the column
-**Problem**: when two types differ, SQL Server converts the one with the lower precedence. `nvarchar` ranks above `varchar`: an `nvarchar` parameter compared with a `varchar` column makes the column convert, and its index no longer serves a direct access. The case is frequent when the driver sends its strings as Unicode.
-**Rule**: declare the parameter with the exact type of the column. Look for `CONVERT_IMPLICIT` in the plan's predicates. See GEN-8 for the effects on the result.
+**Problem**: when two types differ, SQL Server converts the one with the lower precedence. `nvarchar` ranks above `varchar`: an `nvarchar` parameter compared with a `varchar` column makes the column convert. The effect depends on the column's collation: with a SQL collation (`SQL_...`), the index no longer serves a direct access; with a Windows collation, an index seek remains possible, slightly less efficient. The case is frequent when the driver sends its strings as Unicode, as the JDBC driver does by default.
+**Rule**: declare the parameter with the exact type of the column. Look for `CONVERT_IMPLICIT` in the plan's predicates, then check whether the operator is an index scan or an index seek. See GEN-8 for the effects on the result.
 **Example**:
 ```sql
 -- ❌ column code varchar(20); parameter sent as nvarchar
 --    WHERE code = @p            -- CONVERT_IMPLICIT on the column
 -- ✅ declare @p varchar(20) on the caller side
 ```
-**GAIN**: index scan → possible index seek. **Estimated with assumptions**; compare logical reads before/after.
-**Source**: Microsoft, Data type precedence — https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-type-precedence-transact-sql
+**GAIN**: index scan → index seek with a SQL collation; small gain with a Windows collation. **Estimated with assumptions**; compare logical reads before/after.
+**Source**: Microsoft, Data type precedence — https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-type-precedence-transact-sql; JDBC, `sendStringParametersAsUnicode` — https://learn.microsoft.com/en-us/sql/connect/jdbc/setting-the-connection-properties; effect of the collation, answers on Microsoft Q&A — https://learn.microsoft.com/en-us/answers/questions/640059/nvarchar-convert-to-varchar-cause-index-scan
 
 ### MSSQL-4 — Parameterize dynamic SQL with `sp_executesql`
 **Problem**: a SQL text built with its values changes on every call; each variant compiles separately.
