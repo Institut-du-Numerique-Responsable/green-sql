@@ -4,9 +4,11 @@ ref: contributing
 order: 10
 section: contributors
 nav: "Contributing"
-title: "Contribute to green-sql"
+title: "Contribute to green-sql, the SQL eco-design skill"
 description: "Report a wrong SQL rule, share a test on a real database, fix the guide or translate: where to start."
 ---
+
+You can help green-sql by reporting a trial on a real database, flagging a wrong rule or proposing a rule with its source. This page goes from the first clone to the pull request.
 
 ## Choose a contribution
 

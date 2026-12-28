@@ -8,6 +8,8 @@ title: "Write an SQL rule for green-sql"
 description: "The four conditions for a rule, its format, how to check the result and the commands to run before you open a PR."
 ---
 
+A green-sql rule describes an SQL problem, its fix, its conditions, the evidence status of the gain and a source. It exists in French and in English, under the same identifier.
+
 ## 1. Check that the rule belongs here
 
 A rule meets four conditions:

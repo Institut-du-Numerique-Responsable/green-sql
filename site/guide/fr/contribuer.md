@@ -4,9 +4,11 @@ ref: contributing
 order: 10
 section: contributors
 nav: "Contribuer"
-title: "Contribuer à green-sql"
+title: "Contribuer à green-sql, le skill d'écoconception SQL"
 description: "Signaler une règle SQL fausse, rapporter un essai sur une vraie base, corriger le guide ou traduire : par où commencer."
 ---
+
+Vous pouvez aider green-sql en racontant un essai sur une vraie base, en signalant une règle fausse ou en proposant une règle sourcée. Cette page va du premier clone à la pull request.
 
 ## Choisir une contribution
 

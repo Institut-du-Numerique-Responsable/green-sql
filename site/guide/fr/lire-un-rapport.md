@@ -8,6 +8,8 @@ title: "Lire un rapport d'audit SQL green-sql"
 description: "Comprenez l'impact, la règle, la vérification sémantique et le statut de preuve de chaque constat, puis choisissez quoi corriger."
 ---
 
+Un rapport green-sql classe les problèmes SQL par impact. Chaque constat donne la règle, les préconditions, une correction qui préserve le résultat et le statut de preuve du gain.
+
 ## Un constat, ligne par ligne
 
 ```

@@ -8,6 +8,8 @@ title: "green-sql architecture: skill, rules and copies"
 description: "Repository layout, routing table, copies for Mistral Vibe and Claude, scripts and checks: the internals of green-sql."
 ---
 
+green-sql is a Markdown skill: a `SKILL.md` file directs the agent to the rules for your SQL engine. The repository generates copies of it for Mistral Vibe and the Claude plugin.
+
 ## The repository
 
 | Folder | Content |

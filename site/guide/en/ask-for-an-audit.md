@@ -8,6 +8,8 @@ title: "Ask an AI agent for an SQL audit"
 description: "What to tell the agent, and requests to copy to audit a query, a schema, PL/SQL, T-SQL or a COBOL Db2 batch."
 ---
 
+A good SQL audit starts from five facts: the engine and its version, the frequency, the volumes, the constraints and the result to preserve. Give them to the agent with the query.
+
 ## What to say
 
 | Information | Why |

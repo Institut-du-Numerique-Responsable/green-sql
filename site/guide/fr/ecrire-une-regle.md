@@ -8,6 +8,8 @@ title: "Écrire une règle SQL pour green-sql"
 description: "Les quatre conditions d'une règle, son format, la vérification du résultat et les commandes à lancer avant d'ouvrir une PR."
 ---
 
+Une règle green-sql décrit un problème SQL, sa correction, ses conditions, le statut de preuve du gain et une source. Elle existe en français et en anglais, sous le même identifiant.
+
 ## 1. Vérifier que la règle a sa place
 
 Une règle remplit quatre conditions :

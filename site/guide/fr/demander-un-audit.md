@@ -8,6 +8,8 @@ title: "Demander un audit SQL à un agent IA"
 description: "Les informations à donner et des demandes à copier pour auditer une requête, un schéma, du PL/SQL, du T-SQL ou un batch COBOL Db2."
 ---
 
+Un bon audit SQL part de cinq informations : le moteur et sa version, la fréquence, les volumes, les contraintes et le résultat à préserver. Donnez-les à l'agent avec la requête.
+
 ## Ce qu'il faut dire
 
 | Information | Pourquoi |

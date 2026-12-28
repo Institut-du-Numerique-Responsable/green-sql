@@ -8,6 +8,8 @@ title: "Install green-sql in Claude, Mistral Vibe or Codex"
 description: "Install the green-sql SQL eco-design skill in your AI agent and run a first query audit, with no connection to your database."
 ---
 
+You install green-sql as a skill in Claude Code, the Claude app, Mistral Vibe or Codex. Then ask your agent to audit a file, and name the SQL engine and its version.
+
 ## 1. Install
 
 ### Claude Code

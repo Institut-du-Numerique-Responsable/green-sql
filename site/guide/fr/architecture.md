@@ -8,6 +8,8 @@ title: "Architecture de green-sql : skill, règles et copies"
 description: "Organisation du dépôt, table de routage, copies pour Mistral Vibe et Claude, scripts et contrôles : le fonctionnement interne de green-sql."
 ---
 
+green-sql est un skill en Markdown : un fichier `SKILL.md` oriente l'agent vers les règles de votre moteur SQL. Le dépôt en génère des copies pour Mistral Vibe et le plugin Claude.
+
 ## Le dépôt
 
 | Dossier | Contenu |

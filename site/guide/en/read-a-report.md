@@ -8,6 +8,8 @@ title: "Read a green-sql audit report"
 description: "Understand the impact, the rule, the semantic check and the proof status of each finding, then choose what to fix."
 ---
 
+A green-sql report ranks SQL problems by impact. Each finding gives the rule, the preconditions, a fix that preserves the result and the evidence status of the gain.
+
 ## A finding, line by line
 
 ```

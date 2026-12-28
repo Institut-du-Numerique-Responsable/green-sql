@@ -1,0 +1,21 @@
+---
+---
+# green-sql
+
+> Skill open source pour agents IA (Claude, Mistral Vibe, Codex). Il audite requêtes SQL, PL/SQL, schémas et SQL COBOL, classe chaque problème par impact et propose une correction qui préserve le résultat.
+
+L'audit lit et propose. Il n'exécute aucune écriture sur la base. Chaque gain porte un statut : mesuré, estimé avec hypothèses ou non mesuré. Le skill ne convertit pas les ressources en énergie ni en CO₂.
+
+- Auteur : Guillaume Gallon (gridboy)
+- Licence : CeCILL v2.1, citation de l'auteur obligatoire
+- [Code source](https://github.com/Institut-du-Numerique-Responsable/green-sql)
+- [Instructions du skill](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/skills/green-sql/SKILL.md)
+- [Sources des règles](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/sources.md)
+{% assign guide = site.pages | where: "layout", "guide" | sort: "order" %}
+## Guide en français
+{% for p in guide %}{% if p.lang == "fr" %}
+- [{{ p.title }}]({{ p.url | absolute_url }}): {{ p.description }}{% endif %}{% endfor %}
+
+## Guide in English
+{% for p in guide %}{% if p.lang == "en" %}
+- [{{ p.title }}]({{ p.url | absolute_url }}): {{ p.description }}{% endif %}{% endfor %}
