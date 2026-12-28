@@ -3,6 +3,13 @@ green-sql — Copyright (c) 2026 Guillaume Gallon (gridboy)
 Distributed under CeCILL v2.1 license (see LICENSE). Author attribution required.
 -->
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/.github/main/profile/assets/inr-logo-horizontal-blanc.svg">
+    <img src="https://raw.githubusercontent.com/Institut-du-Numerique-Responsable/.github/main/profile/assets/inr-logo-horizontal-couleur.svg" alt="Institut du Numérique Responsable" width="300">
+  </picture>
+</p>
+
 # green-sql 🌱 (English)
 
 🇫🇷 [Version française](README.md)
