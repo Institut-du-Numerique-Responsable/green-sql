@@ -1,0 +1,45 @@
+{%- assign guide = site.pages | where: "layout", "guide" -%}
+{%- assign pages = guide | where: "lang", page.lang | sort: "order" -%}
+<!DOCTYPE html>
+<html lang="{{ page.lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% seo %}
+{%- for p in guide %}{% if p.ref == page.ref %}
+<link rel="alternate" hreflang="{{ p.lang }}" href="{{ p.url | absolute_url }}">
+{%- endif %}{% endfor %}
+<link rel="icon" href="{{ '/icon.svg' | relative_url }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ '/style.css' | relative_url }}">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{% if page.lang == "fr" %}{{ '/' | relative_url }}{% else %}{{ '/en/' | relative_url }}{% endif %}"><img src="{{ '/icon.svg' | relative_url }}" alt="" width="28" height="28">green-sql</a>
+  <nav aria-label="Navigation">
+    <a href="#content">{% if page.lang == "fr" %}Aller au contenu{% else %}Skip to content{% endif %}</a>
+    <a href="https://github.com/Institut-du-Numerique-Responsable/green-sql">GitHub</a>
+    {%- for p in guide %}{% if p.ref == page.ref and p.lang != page.lang %}
+    <a href="{{ p.url | relative_url }}" hreflang="{{ p.lang }}" lang="{{ p.lang }}">{% if page.lang == "fr" %}English{% else %}Français{% endif %}</a>
+    {%- endif %}{% endfor %}
+  </nav>
+</header>
+
+<div class="guide">
+<nav aria-label="{% if page.lang == "fr" %}Pages du guide{% else %}Guide pages{% endif %}">
+  <ul>
+  {%- for p in pages %}
+    <li><a href="{{ p.url | relative_url }}"{% if p.url == page.url %} aria-current="page"{% endif %}>{{ p.nav }}</a></li>
+  {%- endfor %}
+  </ul>
+</nav>
+<main id="content">
+<h1>{{ page.title }}</h1>
+{{ content }}
+</main>
+</div>
+
+<footer class="foot">
+  <p>{% if page.lang == "fr" %}green-sql, par Guillaume Gallon (gridboy). Licence CeCILL v2.1, citation de l'auteur obligatoire.{% else %}green-sql, by Guillaume Gallon (gridboy). CeCILL v2.1 license, author attribution required.{% endif %}</p>
+</footer>
+</body>
+</html>

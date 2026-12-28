@@ -208,6 +208,8 @@ No gain is guaranteed: the agent measures it or gives the protocol to do so.
 
 ## Documentation
 
+Start with the [guide](https://institut-du-numerique-responsable.github.io/green-sql/guide/en/): getting started, SQL examples, measuring a gain, contributing. Its pages live in [`site/guide/`](site/guide/).
+
 | Document | Content |
 |---|---|
 | [`docs/audit-contract.md`](docs/audit-contract.md) | what an audit may and may not do, invariants, prioritization |

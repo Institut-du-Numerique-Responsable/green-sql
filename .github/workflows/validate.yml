@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Structure, Claude constraints, Vibe mirror, zip archive
+      - name: Structure, Claude constraints, mirrors, zip archive, guide
         run: bash scripts/validate-structure.sh
       - name: Plugin manifests are valid JSON
         run: |
