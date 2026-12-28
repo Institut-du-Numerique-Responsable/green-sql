@@ -1,0 +1,7 @@
+url: https://institut-du-numerique-responsable.github.io
+baseurl: /green-sql
+title: green-sql
+plugins: [jekyll-seo-tag, jekyll-relative-links]
+defaults:
+  - scope: {path: guide}
+    values: {layout: guide, image: /social-preview.png}

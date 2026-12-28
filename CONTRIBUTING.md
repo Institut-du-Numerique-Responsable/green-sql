@@ -33,6 +33,10 @@ ce qui était juste, ce qui était faux. Retire toute donnée confidentielle.
 - Ajoute chaque nouvelle source à `docs/sources.md`, avec son URL et la date de consultation.
 - Un identifiant de règle ne change pas. Si deux règles fusionnent, note-le dans `docs/sources.md`.
 
+## Modifier le guide
+
+Les pages vivent dans `site/guide/fr/` et `site/guide/en/`. Le site les publie à la fusion. `python3 scripts/publish-wiki.py --push` les recopie ensuite dans le wiki GitHub, si le dépôt en a un.
+
 ## Licence
 
 Le projet est sous licence CeCILL v2.1. En contribuant, tu acceptes que ta

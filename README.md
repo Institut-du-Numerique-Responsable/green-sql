@@ -209,6 +209,8 @@ Aucun gain n'est garanti : l'agent le mesure ou donne le protocole pour le faire
 
 ## Documentation
 
+Commence par le [guide](https://institut-du-numerique-responsable.github.io/green-sql/guide/fr/) : prise en main, exemples SQL, mesure d'un gain, contribution. Ses pages vivent dans [`site/guide/`](site/guide/).
+
 | Document | Contenu |
 |---|---|
 | [`docs/audit-contract.md`](docs/audit-contract.md) | ce qu'un audit peut et ne peut pas faire, invariants, priorisation |

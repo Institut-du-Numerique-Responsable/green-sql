@@ -77,5 +77,8 @@ else
 fi
 rm -rf "$TMP"
 
+# 9. Guide: every page translated, no broken link, rule counts up to date
+if python3 "$ROOT/scripts/publish-wiki.py" >/dev/null; then ok "guide pages (site/guide)"; else bad "guide pages (site/guide)"; fi
+
 echo
 if [ "$fail" -eq 0 ]; then echo "ALL CHECKS PASSED"; else echo "SOME CHECKS FAILED"; exit 1; fi
