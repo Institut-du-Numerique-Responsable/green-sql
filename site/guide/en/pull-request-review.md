@@ -4,40 +4,32 @@ ref: ci
 order: 8
 section: users
 nav: "Pull request review"
-title: "Have an agent review the SQL of a pull request"
-description: "An example GitHub Actions workflow that reviews changed SQL with green-sql and posts a comment: setup, cost, security and limits."
+title: "Get the SQL in a pull request reviewed by an AI agent"
+description: "An example GitHub Actions workflow that comments on the SQL changed in your pull requests with green-sql: setup, cost, security and limits."
 ---
 
-The repository ships an example GitHub workflow. On each pull request that touches SQL, an agent reads the diff and posts a comment with five findings at most.
+The green-sql repository includes an example GitHub Actions workflow. When a pull request touches SQL, an agent reads the changed lines and leaves a comment with five findings at most. The idea is to catch an expensive query before it reaches production, while it is still easy to change.
 
-**This workflow has not run in CI yet.** Try it on a test pull request before you rely on it, and [tell us](https://github.com/Institut-du-Numerique-Responsable/green-sql/issues) what you see.
+**This workflow hasn't run in real conditions yet.** Try it on a pull request that doesn't matter before you rely on it, and [tell us](https://github.com/Institut-du-Numerique-Responsable/green-sql/issues) what you see.
 
-## Set up
+## Setting it up
 
-1. Copy [sql-review.yml](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/examples/github-action/sql-review.yml) to `.github/workflows/` in your repository.
-2. Add the `ANTHROPIC_API_KEY` secret in the repository settings.
+1. Copy [sql-review.yml](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/examples/github-action/sql-review.yml) to the `.github/workflows/` folder of your repository.
+2. Add your API key to the repository secrets, under the name `ANTHROPIC_API_KEY`.
 3. Adapt the `paths` filter to the folders that hold your SQL.
 
-## Cost
+Take some care over that filter. Each run calls a model that is billed to your key, and a review triggered by a pull request without SQL is money spent for nothing.
 
-Each run calls a model, billed to your API key. Tighten the `paths` filter first: a review started on a pull request without SQL spends for nothing.
+## What the agent is allowed to do
 
-## Security
+Anyone can put text in a pull request to mislead the agent. The workflow takes that as a given and limits the damage it could do. The agent can read the files and the diff, then write its review to a file, but it has no means of posting or pushing anything. A separate step posts the comment.
 
-The text of a pull request can try to mislead the agent. The workflow limits what the agent can do:
+The job itself asks for two permissions only, reading the code and writing on pull requests. The actions it uses are pinned to a full SHA, so a new version can't slip in without you choosing it. If you adapt the file, keep these protections.
 
-- The agent reads the files and the diff, then writes one file. It can neither post nor push.
-- A separate step posts that file as a comment.
-- The job asks to read the code and to write on pull requests, nothing else.
-- A full SHA pins the version of each action.
+## What it won't see
 
-Keep these limits if you adapt the file.
+The agent connects to no database, so the gains it reports are estimated or unmeasured. It doesn't know how often a query runs or on what volumes either. Put that in the pull request description and it will rank the problems better.
 
-## Limits
+By default, the action skips pull requests that come from a fork. And its comment is only an opinion: someone on the team has to decide, after a try on a test database.
 
-- The agent connects to no database. Its gains are estimated or unmeasured.
-- It knows neither frequency nor volumes. Write them in the pull request description.
-- The action skips pull requests from forks by default.
-- The comment gives an opinion. A person decides and checks on a test database.
-
-The [workflow documentation](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/ci-review.md) gives the detail.
+The [workflow documentation](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/ci-review.md) explains these choices in more detail.

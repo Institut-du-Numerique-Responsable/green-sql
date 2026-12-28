@@ -4,13 +4,13 @@ ref: read
 order: 4
 section: users
 nav: "Lire un rapport"
-title: "Lire un rapport d'audit SQL green-sql"
-description: "Comprenez l'impact, la règle, la vérification sémantique et le statut de preuve de chaque constat, puis choisissez quoi corriger."
+title: "Comprendre un rapport d'audit SQL et trier les corrections"
+description: "Que valent les corrections proposées par l'agent ? Lisez l'impact, les préconditions et le statut du gain avant de modifier une requête SQL en production."
 ---
 
-Un rapport green-sql classe les problèmes SQL par impact. Chaque constat donne la règle, les préconditions, une correction qui préserve le résultat et le statut de preuve du gain.
+Un rapport green-sql présente les problèmes trouvés dans votre SQL, du plus coûteux au plus anodin. Pour chacun, l'agent explique ce qui ne va pas, propose une correction et dit pourquoi elle devrait renvoyer les mêmes lignes. C'est cette dernière partie qu'il faut lire de près avant de toucher au code.
 
-## Un constat, ligne par ligne
+## À quoi ressemble un constat
 
 ```
 ### [Haut] orders_api.py:42 : requête N+1 sur customer
@@ -24,19 +24,19 @@ Un rapport green-sql classe les problèmes SQL par impact. Chaque constat donne 
 - Compromis / risques : aucun index ajouté ; vérifier le plan de la jointure.
 ```
 
-| Champ | Ce que vous en faites |
-| ----- | --------------------- |
-| Préconditions | Vérifiez-les dans votre schéma. Si l'une est fausse, la correction peut changer le résultat |
-| Règle | Cherchez son identifiant dans les [règles](moteurs-et-regles.md) pour lire le détail et la source |
-| Vérification sémantique | La raison pour laquelle les lignes, les doublons et les `NULL` restent les mêmes |
-| Gain | Regardez son statut de preuve avant son chiffre |
-| Compromis / risques | Ce que la correction peut coûter : un index ralentit les écritures, par exemple |
+Les **préconditions** sont le point le plus important. Ici, la jointure ne perd aucune commande parce que `customer.id` est unique et que `customer_id` n'est jamais `NULL`. Regardez votre schéma : si l'une de ces conditions est fausse, la correction peut changer le résultat. La **vérification sémantique** reprend le même raisonnement et explique pourquoi les lignes, les doublons et les `NULL` restent identiques.
 
-## L'impact
+La **règle** porte un identifiant, `GEN-1` dans cet exemple. Il vous permet de retrouver le texte complet et sa source depuis la page [Moteurs et règles](moteurs-et-regles.md).
+
+La ligne **compromis et risques** dit ce que la correction peut coûter ailleurs. Un index qui accélère une lecture ralentit, par exemple, chaque écriture sur la table.
+
+## Comment l'agent classe les problèmes
 
 ```
 impact = fréquence × volume × coût évitable par exécution
 ```
+
+Le classement tient donc autant à l'usage qu'à la requête elle-même.
 
 | Niveau | Exemples |
 | ------ | -------- |
@@ -44,24 +44,24 @@ impact = fréquence × volume × coût évitable par exécution
 | Moyen | Index redondant sur une table très écrite, données gardées sans limite |
 | Bas | `PCTFREE`, tablespaces, types trop larges, sans mesure d'un problème |
 
-## Le statut de preuve
+Un niveau « Bas » n'indique pas une erreur du rapport. Il signale un réglage qui ne vaut la peine d'être touché que si une mesure montre un problème.
 
-| Statut | Sens |
-| ------ | ---- |
-| Mesuré | Quelqu'un a comparé avant et après, dans les mêmes conditions |
-| Estimé avec hypothèses | Un calcul, qui vaut ce que valent les hypothèses citées |
-| Non mesuré | Un gain possible, avec la mesure à faire |
+## Quelle confiance accorder au gain annoncé
 
-L'agent n'a pas accès à votre base par défaut. Attendez-vous à des gains estimés ou non mesurés.
+Chaque gain porte un statut, à regarder avant le chiffre :
 
-## Choisir quoi corriger
+- **Mesuré** : quelqu'un a comparé l'avant et l'après dans les mêmes conditions.
+- **Estimé avec hypothèses** : l'agent a fait un calcul. Il vaut ce que valent les hypothèses, qui doivent être écrites à côté.
+- **Non mesuré** : le gain est plausible, et le rapport indique ce qu'il faudrait relever pour le confirmer.
 
-1. Commencez par les constats « Haut ».
-2. Vérifiez la fréquence et le volume que l'agent a supposés.
-3. Contrôlez les préconditions dans le schéma.
-4. Testez la correction sur une base de test : mêmes lignes, puis moins de travail.
-5. Gardez les réglages « Bas » pour un problème que vous avez mesuré.
+Comme l'agent n'a normalement pas accès à votre base, vous verrez surtout les deux derniers.
 
-## Quand le rapport ne contient aucun constat
+## Par quoi commencer
 
-L'agent doit vous dire qu'une requête est déjà efficace. Lisez la fin du rapport : il y liste ce qu'il n'a pas vérifié.
+Prenez les constats « Haut » et vérifiez d'abord la fréquence et le volume que l'agent a retenus. S'il a supposé 20 000 appels par jour là où vous en avez cinquante, le problème descend dans la liste.
+
+Contrôlez ensuite les préconditions dans le schéma, puis essayez la correction sur une base de test. Assurez-vous que les lignes sont les mêmes avant de regarder si la base travaille moins ; la page [Mesurer un gain](mesurer-un-gain.md) explique comment.
+
+## Un rapport sans constat
+
+Une requête peut être déjà efficace, et l'agent a pour consigne de le dire au lieu de chercher un reproche à lui faire. Lisez quand même la fin du rapport, où il liste ce qu'il n'a pas pu vérifier.

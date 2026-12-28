@@ -4,13 +4,13 @@ ref: read
 order: 4
 section: users
 nav: "Read a report"
-title: "Read a green-sql audit report"
-description: "Understand the impact, the rule, the semantic check and the proof status of each finding, then choose what to fix."
+title: "How to read an SQL audit report and pick what to fix"
+description: "Can you trust the fix your AI agent suggests? Check the impact, the preconditions and the proof status of the gain before you change SQL in production."
 ---
 
-A green-sql report ranks SQL problems by impact. Each finding gives the rule, the preconditions, a fix that preserves the result and the evidence status of the gain.
+A green-sql report lists the problems found in your SQL, from the most expensive to the most trivial. For each one, the agent explains what is wrong, suggests a fix and says why that fix should return the same rows. That last part deserves a close look before you touch any code.
 
-## A finding, line by line
+## What a finding looks like
 
 ```
 ### [High] orders_api.py:42: N+1 query on customer
@@ -24,19 +24,19 @@ A green-sql report ranks SQL problems by impact. Each finding gives the rule, th
 - Trade-offs / risks: no index added; check the join plan.
 ```
 
-| Field | What you do with it |
-| ----- | ------------------- |
-| Preconditions | Check them in your schema. If one is false, the fix may change the result |
-| Rule | Look up its identifier in the [rules](engines-and-rules.md) for the detail and the source |
-| Semantic check | The reason why rows, duplicates and `NULL` values stay the same |
-| Gain | Look at its proof status before its figure |
-| Trade-offs / risks | What the fix may cost: an index slows writes, for example |
+The **preconditions** matter most. In this example, the join loses no order because `customer.id` is unique and `customer_id` is never `NULL`. Look at your schema: if either condition is false, the fix can change the result. The **semantic check** follows the same reasoning and explains why rows, duplicates and `NULL` values stay the same.
 
-## Impact
+The **rule** has an identifier, here `GEN-1`. You can use it to find the full text and its source from [Engines and rules](engines-and-rules.md).
+
+The **trade-offs and risks** line tells you what the fix may cost elsewhere. An index that speeds up a read, for instance, slows down every write to the table.
+
+## How the agent ranks problems
 
 ```
 impact = frequency × volume × avoidable cost per execution
 ```
+
+So the ranking has as much to do with how a query is used as with the query itself.
 
 | Level | Examples |
 | ----- | -------- |
@@ -44,24 +44,24 @@ impact = frequency × volume × avoidable cost per execution
 | Medium | Redundant index on a write-heavy table, data kept without limit |
 | Low | `PCTFREE`, tablespaces, oversized types, with no measured problem |
 
-## Proof status
+"Low" doesn't mean the agent raised a false alarm. It marks a setting that is only worth changing once a measurement shows a problem.
 
-| Status | Meaning |
-| ------ | ------- |
-| Measured | Someone compared before and after, under the same conditions |
-| Estimated with assumptions | A calculation, worth what the stated assumptions are worth |
-| Unmeasured | A possible gain, with the measurement to make |
+## How far to trust the stated gain
 
-The agent has no access to your database by default. Expect estimated or unmeasured gains.
+Every gain comes with a proof status, which you should look at before the figure:
 
-## Choose what to fix
+- **Measured**: someone compared before and after under the same conditions.
+- **Estimated with assumptions**: the agent did a calculation. It is only as good as the assumptions, which should be written next to it.
+- **Unmeasured**: the gain is plausible, and the report says what to measure to confirm it.
 
-1. Start with the "High" findings.
-2. Check the frequency and volume the agent assumed.
-3. Verify the preconditions in the schema.
-4. Try the fix on a test database: same rows, then less work.
-5. Keep the "Low" settings for a problem you have measured.
+Since the agent normally has no access to your database, expect to see mostly the last two.
 
-## When the report holds no finding
+## Where to start
 
-The agent must tell you when a query is already efficient. Read the end of the report: it lists what the agent did not verify.
+Take the "High" findings and check the frequency and volume the agent used. If it assumed 20,000 calls a day and you have fifty, the problem moves down the list.
+
+Then verify the preconditions in the schema and try the fix on a test database. Make sure the rows are the same before you look at whether the database works less; [Measure a gain](measure-a-gain.md) explains how.
+
+## A report with no findings
+
+A query may already be efficient, and the agent is told to say so instead of looking for something to criticise. Read the end of the report all the same, because it lists what the agent could not verify.

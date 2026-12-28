@@ -4,38 +4,26 @@ ref: home
 order: 1
 section: users
 nav: "Home"
-title: "green-sql guide: SQL eco-design with an AI agent"
-description: "Guide to green-sql: install the skill, have your SQL audited, read a report, measure a gain and contribute rules."
+title: "Audit your SQL with an AI agent: the green-sql guide"
+description: "Have an AI agent review your SQL queries and schemas with green-sql, learn how to check the fixes it suggests, and measure what they really save."
 ---
 
-green-sql is a skill for AI agents: Claude, Mistral Vibe, Codex. It audits SQL queries, PL/SQL, schemas and COBOL SQL. The agent ranks each problem by impact, then proposes a fix that keeps the result.
+green-sql is a skill: a set of instructions you give to an AI agent such as Claude, Mistral Vibe or Codex. With it, the agent can review your queries, PL/SQL, schemas or the SQL inside your COBOL programs, and point out the work your database is doing for nothing.
 
-The audit reads and proposes. It does not change your database.
+A database runs whatever it is asked to run, however clumsy the request. A page that fires one query per row looks fine in development with thirty rows, then keeps a production server busy all day. The agent looks for that kind of situation, starts with whatever weighs most, and suggests a rewrite that returns the same result. It only makes suggestions, and applying them is up to you.
 
-## Use green-sql
+## Finding your way around
 
-| You want to | Page |
-| ----------- | ---- |
-| Install the skill and make a first request | [Getting started](getting-started.md) |
-| Write a request that gives a good audit | [Ask for an audit](ask-for-an-audit.md) |
-| Understand a finding and choose what to fix | [Read a report](read-a-report.md) |
-| See queries before and after a fix | [SQL examples](sql-examples.md) |
-| Know what is covered for your engine | [Engines and rules](engines-and-rules.md) |
-| Check that a fix lowers the cost | [Measure a gain](measure-a-gain.md) |
-| Have the SQL of a pull request reviewed | [Pull request review](pull-request-review.md) |
-| Solve a problem | [FAQ](faq.md) |
+To try it, [install the skill](getting-started.md) and give it a file. How good the answer is depends a lot on what you say about your context, so [Ask for an audit](ask-for-an-audit.md) offers requests you can adapt.
 
-## Contribute
+With a report in front of you, [Read a report](read-a-report.md) helps you judge what is worth fixing. Before a fix goes to production, see [how to measure a gain](measure-a-gain.md) on your own database.
 
-| You want to | Page |
-| ----------- | ---- |
-| Report a wrong rule or share a test | [Contributing](contributing.md) |
-| Add a rule, from the source to the PR | [Write a rule](write-a-rule.md) |
-| Understand the repository layout | [Skill architecture](architecture.md) |
+If you would rather look before installing anything, the [SQL examples](sql-examples.md) show six queries before and after a fix, and [Engines and rules](engines-and-rules.md) lists what is covered for Oracle, PostgreSQL, SQL Server and the rest. Teams on GitHub can also try the [automatic pull request review](pull-request-review.md). Anything else may well be in the [FAQ](faq.md).
 
-## Reference documentation
+## Helping the project
 
-- [README](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/README.en.md): full presentation
-- [Audit contract](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/audit-contract.md): what an audit may do
-- [Sources](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/sources.md): the references, with the date we read them
-- [Releases](https://github.com/Institut-du-Numerique-Responsable/green-sql/releases)
+The rules need to be tested against real databases. If one of them got your case wrong, or proved its worth, [let us know](contributing.md). You can also [write a rule](write-a-rule.md), and [Skill architecture](architecture.md) explains how the repository is laid out.
+
+## Reference documents
+
+The [README](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/README.en.md) covers the project in full. The [audit contract](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/audit-contract.md) sets out what an audit is allowed to do, and the [list of sources](https://github.com/Institut-du-Numerique-Responsable/green-sql/blob/main/docs/sources.md) gives the date each one was consulted. [Releases](https://github.com/Institut-du-Numerique-Responsable/green-sql/releases) are on GitHub.
