@@ -69,7 +69,7 @@ Do not overwrite an existing installation unchecked. To uninstall, delete the
 
 ## Author and license
 
-**Guillaume Gallon (gridboy)** — guillaume.gallon@gmail.com
+**Guillaume Gallon (gridboy)** — contact@institutnr.org
 
 License **CeCILL v2.1**. The `LICENSE` and `NOTICE` files in the package folder
 (`../`) hold the license text and copyright notices.

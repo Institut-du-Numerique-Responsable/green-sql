@@ -248,7 +248,7 @@ measurements.
 
 ## Author & License
 
-**Guillaume Gallon (gridboy)** — ✉️ guillaume.gallon@gmail.com
+**Guillaume Gallon (gridboy)** — ✉️ contact@institutnr.org
 
 Distributed under **CeCILL v2.1** (French free license, CEA/CNRS/Inria).
 See [`LICENSE`](LICENSE) for the license text and copyright notices.
