@@ -2,6 +2,8 @@
 
 🇬🇧 Issues and pull requests in English are welcome.
 
+> **Double authentification (2FA) obligatoire.** L'INR la demande à tous les membres et collaborateurs de ses dépôts, et la recommande à toute personne qui contribue. Activez-la sur votre compte GitHub : [mode d'emploi](https://docs.github.com/fr/authentication/securing-your-account-with-two-factor-authentication-2fa/configuring-two-factor-authentication).
+
 ## Signaler une règle fausse ou dépassée
 
 Ouvre une issue avec le modèle « Règle incorrecte ou faux positif ». Donne
