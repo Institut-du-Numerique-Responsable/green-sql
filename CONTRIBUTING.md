@@ -2,6 +2,8 @@
 
 🇬🇧 Issues and pull requests in English are welcome.
 
+> **Double authentification (2FA) obligatoire.** L'INR la demande à tous les membres et collaborateurs de ses dépôts, et la recommande à toute personne qui contribue. Activez-la sur votre compte GitHub : [mode d'emploi](https://docs.github.com/fr/authentication/securing-your-account-with-two-factor-authentication-2fa/configuring-two-factor-authentication).
+
 ## Signaler une règle fausse ou dépassée
 
 Ouvre une issue avec le modèle « Règle incorrecte ou faux positif ». Donne
@@ -32,6 +34,16 @@ ce qui était juste, ce qui était faux. Retire toute donnée confidentielle.
 - Lance `bash scripts/validate-structure.sh` : il doit afficher `ALL CHECKS PASSED`.
 - Ajoute chaque nouvelle source à `docs/sources.md`, avec son URL et la date de consultation.
 - Un identifiant de règle ne change pas. Si deux règles fusionnent, note-le dans `docs/sources.md`.
+
+## Usage de l'IA
+
+Tu as utilisé un outil d'IA pour préparer une issue, une pull request ou une analyse (audit, rapport, résultat de scan) ? Indique dans la description :
+
+- l'outil et le modèle, avec sa version, par exemple « Claude Code, Claude Opus 5.6 » ou « Ollama, qwen3-coder 30B » ;
+- son rôle : recherche, rédaction, code, traduction ou analyse ;
+- ce que tu as relu ou testé toi-même.
+
+Sans IA, écris « aucune ». Tu restes responsable du contenu que tu proposes. Cite l'outil dans la description, sans l'ajouter comme auteur ou coauteur des commits.
 
 ## Modifier le guide
 
