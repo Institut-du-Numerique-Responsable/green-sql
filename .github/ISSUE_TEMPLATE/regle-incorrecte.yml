@@ -28,3 +28,11 @@ body:
     attributes:
       label: Preuve
       description: Lien vers la documentation officielle, plan d'exécution ou mesure.
+  - type: input
+    id: ia
+    attributes:
+      label: IA utilisée pour préparer cette issue
+      description: Outil et modèle avec sa version. Sans IA, écris « aucune ».
+      placeholder: Claude Code, Claude Opus 5.6
+    validations:
+      required: true

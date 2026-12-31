@@ -33,6 +33,16 @@ ce qui était juste, ce qui était faux. Retire toute donnée confidentielle.
 - Ajoute chaque nouvelle source à `docs/sources.md`, avec son URL et la date de consultation.
 - Un identifiant de règle ne change pas. Si deux règles fusionnent, note-le dans `docs/sources.md`.
 
+## Usage de l'IA
+
+Tu as utilisé un outil d'IA pour préparer une issue, une pull request ou une analyse (audit, rapport, résultat de scan) ? Indique dans la description :
+
+- l'outil et le modèle, avec sa version, par exemple « Claude Code, Claude Opus 5.6 » ou « Ollama, qwen3-coder 30B » ;
+- son rôle : recherche, rédaction, code, traduction ou analyse ;
+- ce que tu as relu ou testé toi-même.
+
+Sans IA, écris « aucune ». Tu restes responsable du contenu que tu proposes. Cite l'outil dans la description, sans l'ajouter comme auteur ou coauteur des commits.
+
 ## Modifier le guide
 
 Les pages vivent dans `site/guide/fr/` et `site/guide/en/`. Le site les publie à la fusion. `python3 scripts/publish-wiki.py --push` les recopie ensuite dans le wiki GitHub, si le dépôt en a un.
