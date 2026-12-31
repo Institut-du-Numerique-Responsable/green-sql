@@ -71,7 +71,7 @@ supprime le dossier `green-sql` du dossier `skills` de l'hôte.
 
 ## Auteur et licence
 
-**Guillaume Gallon (gridboy)** — guillaume.gallon@gmail.com
+**Guillaume Gallon (gridboy)** — contact@institutnr.org
 
 Licence **CeCILL v2.1**. Les fichiers `LICENSE` et `NOTICE` de ce dossier
 contiennent le texte de la licence et les mentions de droits.

@@ -248,7 +248,7 @@ comparé à tes mesures.
 
 ## Auteur & Licence
 
-**Guillaume Gallon (gridboy)** — ✉️ guillaume.gallon@gmail.com
+**Guillaume Gallon (gridboy)** — ✉️ contact@institutnr.org
 
 Distribué sous **licence CeCILL v2.1** (licence libre française, CEA/CNRS/Inria).
 Voir [`LICENSE`](LICENSE) pour le texte de la licence et les mentions de droits.
